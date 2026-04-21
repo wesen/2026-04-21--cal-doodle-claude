@@ -11,13 +11,18 @@ import {
   Calendar,
   Eyebrow,
 } from "../../components";
+import { useAppSelector } from "../../store";
 import { useGetProposalsQuery } from "../../store/api";
 
 export function ProposalsPage() {
+  const hostSlug = useAppSelector((s) => s.booking.hostSlug);
+  const week = useAppSelector((s) => s.booking.week);
+  const durationMins = useAppSelector((s) => s.booking.durationMins);
+
   const { data: slots, isFetching, error } = useGetProposalsQuery({
-    hostSlug: "shawn",
-    week: "2026-W17",
-    dur: 30,
+    hostSlug,
+    week,
+    dur: durationMins,
   });
 
   const dot: "coral" | "ochre" | "slate" = error ? "ochre" : isFetching ? "slate" : "coral";
@@ -66,7 +71,7 @@ export function ProposalsPage() {
             <Summary
               dot={dot}
               lead={lead}
-              trail={error ? String(error) : "host=shawn · week=2026-W17 · dur=30"}
+              trail={error ? String(error) : `host=${hostSlug} · week=${week} · dur=${durationMins}`}
             />
             <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
               <Calendar width={880} height={560} slots={slots ?? []} dim={isFetching} />
