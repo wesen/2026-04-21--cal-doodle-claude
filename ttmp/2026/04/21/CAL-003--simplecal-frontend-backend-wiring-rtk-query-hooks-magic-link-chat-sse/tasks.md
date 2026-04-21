@@ -3,16 +3,16 @@
 ## TODO
 
 
-- [ ] Phase A1 · Expand bookingSlice with host/week/dur/selectedSlot/activeHold/chat state
-- [ ] Phase A2 · EntryPage → useGetHostQuery(hostSlug); Host blurb + 404 fallback
-- [ ] Phase A3 · ProposalsPage: swap hardcoded 2026-W17 for booking.week selector
-- [ ] Phase A4 · SlotPickedPage: slot-click thunk calls useHoldSlotMutation; 10-min countdown; 409 → ConflictPage
-- [ ] Phase A4b · Calendar slot click handler (onSlotClick prop) dispatches selectSlot
-- [ ] Phase A5 · DetailsPage form: name/email/notes → useConfirmBookingMutation; route to ConfirmedPage on success
-- [ ] Phase A6 · ConfirmedPage consumes booking from slice; localStorage persistence for direct-land refresh
-- [ ] Phase A7 · RefinePage / EmptyPage loading + empty states from live query
-- [ ] Phase A8 · Integration smoke: click through Entry→Proposals→Slot→Details→Confirmed end-to-end
-- [ ] Phase A · Commit: Live booking flow
+- [x] Phase A1 · Expand bookingSlice with host/week/dur/selectedSlot/activeHold/chat state
+- [x] Phase A2 · EntryPage → useGetHostQuery(hostSlug); Host blurb + 404 fallback
+- [x] Phase A3 · ProposalsPage: swap hardcoded 2026-W17 for booking.week selector
+- [x] Phase A4 · SlotPickedPage: slot-click thunk calls useHoldSlotMutation; 10-min countdown; 409 → ConflictPage
+- [x] Phase A4b · Calendar slot click handler (onSlotClick prop) dispatches selectSlot
+- [x] Phase A5 · DetailsPage form: name/email/notes → useConfirmBookingMutation; route to ConfirmedPage on success
+- [x] Phase A6 · ConfirmedPage consumes booking from slice; localStorage persistence for direct-land refresh
+- [x] Phase A7 · RefinePage / EmptyPage loading + empty states from live query
+- [x] Phase A8 · Integration smoke: click through Entry→Proposals→Slot→Details→Confirmed end-to-end
+- [x] Phase A · Commit: Live booking flow
 - [ ] Phase B1 · LoginPage submit → useRequestMagicLinkMutation; inline 'check server log' confirmation
 - [ ] Phase B2 · SignupPage same wiring (v1: no distinction from login)
 - [ ] Phase B3 · <AuthGate> component using useMeQuery; wrap AdminApp
