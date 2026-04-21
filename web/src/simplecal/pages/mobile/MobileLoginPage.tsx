@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Phone,
   Mark,
@@ -5,8 +6,24 @@ import {
   Button,
   Field,
 } from "../../components";
+import { useRequestMagicLinkMutation } from "../../store/api";
 
 export function MobileLoginPage() {
+  const [email, setEmail] = useState("");
+  const [requestLink, state] = useRequestMagicLinkMutation();
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim()) return;
+    try {
+      await requestLink({ email: email.trim() }).unwrap();
+    } catch {
+      // state.error rendered inline
+    }
+  }
+
+  const sent = state.isSuccess;
+
   return (
     <Phone>
       <div style={{ padding: "30px 20px 16px" }}>
@@ -41,38 +58,46 @@ export function MobileLoginPage() {
             letterSpacing: "-0.1px",
           }}
         >
-          Use social login or we'll email you a sign-in link.
+          We'll email you a sign-in link.
         </div>
 
-        <div
-          style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 22 }}
-        >
-          <Button full style={{ padding: "12px 16px" }}>
-            <span style={{ fontWeight: 600, marginRight: 6 }}>G</span> Continue with Google
+        <form onSubmit={onSubmit} style={{ marginTop: 22 }}>
+          <Field
+            label="Email"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="you@domain.com"
+            mono
+            required
+            disabled={state.isLoading || sent}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            full
+            size="lg"
+            style={{ marginTop: 14 }}
+            disabled={state.isLoading || !email.trim()}
+          >
+            {state.isLoading ? "Sending…" : sent ? "Link sent ✓" : "Send magic link →"}
           </Button>
-          <Button full style={{ padding: "12px 16px" }}>
-             Continue with Apple
-          </Button>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            margin: "22px 0 14px",
-            color: "var(--color-ink-3)",
-          }}
-        >
-          <div style={{ flex: 1, height: 1, background: "var(--color-line)" }} />
-          <Eyebrow>or email</Eyebrow>
-          <div style={{ flex: 1, height: 1, background: "var(--color-line)" }} />
-        </div>
-
-        <Field label="Email" value="shawn@goodco.xyz" mono />
-        <Button variant="primary" full size="lg" style={{ marginTop: 14 }}>
-          Send magic link →
-        </Button>
+        </form>
+        {sent && (
+          <div
+            style={{
+              marginTop: 14,
+              padding: "10px 12px",
+              border: "1px solid var(--tone-moss)",
+              borderRadius: 6,
+              background: "color-mix(in oklab, var(--tone-moss) 12%, var(--color-paper))",
+              fontSize: 12,
+              color: "var(--color-ink)",
+            }}
+          >
+            Check your inbox (or server log in dev) for the magic link.
+          </div>
+        )}
 
         <div
           style={{
@@ -85,17 +110,6 @@ export function MobileLoginPage() {
           }}
         >
           By continuing you agree to our Terms.
-          <br />
-          New here?{" "}
-          <span
-            style={{
-              color: "var(--color-ink)",
-              borderBottom: "1px solid var(--color-ink)",
-              paddingBottom: 1,
-            }}
-          >
-            Create account
-          </span>
         </div>
       </div>
     </Phone>

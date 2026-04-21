@@ -6,11 +6,39 @@ import {
   Duration,
   Eyebrow,
   Token,
-  Input,
   Message,
+  ChatInput,
 } from "../../components";
+import { useAppDispatch, useAppSelector, setChatDraft, setStage } from "../../store";
+import { useGetHostQuery } from "../../store/api";
+import { useChatStream } from "../../store/useChatStream";
+
+function formatTimeRange(startIso: string, endIso: string): string {
+  const opts: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
+  return `${new Date(startIso).toLocaleTimeString(undefined, opts)} – ${new Date(endIso).toLocaleTimeString(undefined, opts)}`;
+}
+
+function useRemaining(expiresAt: string | null | undefined): string {
+  if (!expiresAt) return "—";
+  const ms = new Date(expiresAt).getTime() - Date.now();
+  if (ms <= 0) return "00:00";
+  const m = Math.floor(ms / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
 
 export function MobileChatPage() {
+  const dispatch = useAppDispatch();
+  const hostSlug = useAppSelector((s) => s.booking.hostSlug);
+  const durationMins = useAppSelector((s) => s.booking.durationMins);
+  const chatDraft = useAppSelector((s) => s.booking.chatDraft);
+  const messages = useAppSelector((s) => s.booking.chatMessages);
+  const activeHold = useAppSelector((s) => s.booking.activeHold);
+
+  const hostQ = useGetHostQuery(hostSlug);
+  const chat = useChatStream();
+  const countdown = useRemaining(activeHold?.expiresAt);
+
   return (
     <Phone>
       <MobileBar
@@ -40,14 +68,7 @@ export function MobileChatPage() {
             overflow: "hidden",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "14px 16px 12px",
-            }}
-          >
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px 12px" }}>
             <div
               style={{
                 width: 32,
@@ -61,7 +82,7 @@ export function MobileChatPage() {
                 fontSize: 13,
               }}
             >
-              S
+              {hostQ.data?.initial ?? "S"}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <Eyebrow>Host</Eyebrow>
@@ -74,10 +95,10 @@ export function MobileChatPage() {
                   whiteSpace: "nowrap",
                 }}
               >
-                Shawn Chen
+                {hostQ.data?.name ?? "…"}
               </div>
             </div>
-            <Duration value="30m" />
+            <Duration value={`${durationMins}m`} />
           </div>
           <div
             style={{
@@ -94,66 +115,76 @@ export function MobileChatPage() {
               display: "flex",
               flexDirection: "column",
               minHeight: 0,
-              overflow: "hidden",
+              overflow: "auto",
             }}
           >
             <Eyebrow style={{ marginBottom: 4 }}>Conversation</Eyebrow>
-            <div style={{ flex: 1, overflow: "hidden" }}>
-              <Message from="bot" time="2:04">
+            {messages.length === 0 && (
+              <Message from="bot" time="now" last>
                 Hi — when works? Plain english is fine.
               </Message>
-              <Message from="user" time="2:04">
-                Free <Token tone="coral">fridays after 5</Token> and{" "}
-                <Token tone="coral">saturdays before dinner</Token>.
-              </Message>
-              <Message from="bot" time="2:04">
-                Reading as <Token tone="slate">Fri ≥ 17:00</Token> and{" "}
-                <Token tone="slate">Sat &lt; 18:00</Token>. Found <b>4 openings</b>.
-              </Message>
-              <Message from="user" time="2:05">
-                fri 5 pls
-              </Message>
-              <Message from="bot" time="2:05" last>
-                Got it — <Token tone="moss">Fri 5:00–5:30 PM</Token> is held for 10 min.
-              </Message>
-            </div>
-          </div>
-
-          <div
-            style={{
-              margin: "0 16px 10px",
-              borderTop: "1px solid var(--color-line-2)",
-              paddingTop: 10,
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-            }}
-          >
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <Eyebrow tone="moss">Hold · 09:42</Eyebrow>
-              <div
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: 15,
-                  letterSpacing: "-0.4px",
-                  marginTop: 1,
-                }}
+            )}
+            {messages.map((m, i) => (
+              <Message
+                key={i}
+                from={m.role === "user" ? "user" : "bot"}
+                time={m.time}
+                last={i === messages.length - 1}
               >
-                Fri, Apr 24 · <Token tone="moss">5:00 – 5:30 PM</Token>
-              </div>
-            </div>
-            <Button size="sm" variant="primary">
-              Confirm →
-            </Button>
+                {m.text || (m.streaming ? <em style={{ color: "var(--color-ink-3)" }}>…</em> : null)}
+              </Message>
+            ))}
           </div>
 
-          <div
-            style={{
-              padding: "10px 14px 12px",
-              borderTop: "1px solid var(--color-line-2)",
-            }}
-          >
-            <Input placeholder='"actually make it 15 min"' caret action="Send" />
+          {activeHold && (
+            <div
+              style={{
+                margin: "0 16px 10px",
+                borderTop: "1px solid var(--color-line-2)",
+                paddingTop: 10,
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+              }}
+            >
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <Eyebrow tone="moss">Hold · {countdown}</Eyebrow>
+                <div
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: 15,
+                    letterSpacing: "-0.4px",
+                    marginTop: 1,
+                  }}
+                >
+                  <Token tone="moss">
+                    {formatTimeRange(activeHold.startUtc, activeHold.endUtc)}
+                  </Token>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => dispatch(setStage("details"))}
+              >
+                Confirm →
+              </Button>
+            </div>
+          )}
+
+          <div style={{ padding: "10px 14px 12px", borderTop: "1px solid var(--color-line-2)" }}>
+            <ChatInput
+              value={chatDraft}
+              onChange={(v) => dispatch(setChatDraft(v))}
+              onSubmit={() => chat.send(chatDraft)}
+              disabled={chat.status === "streaming" || chat.status === "disabled"}
+              placeholder='"actually make it 15 min"'
+              hint={
+                chat.status === "disabled"
+                  ? "Set SIMPLECAL_ANTHROPIC_API_KEY"
+                  : undefined
+              }
+            />
           </div>
         </div>
       </div>

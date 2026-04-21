@@ -5,11 +5,13 @@ import {
   Button,
   Duration,
   Eyebrow,
-  Token,
-  Input,
   Calendar,
+  ChatInput,
 } from "../../components";
-import type { CalendarDay, ProposalSlot } from "../../types";
+import type { CalendarDay } from "../../types";
+import { useAppDispatch, useAppSelector, selectSlot, setChatDraft } from "../../store";
+import { useGetHostQuery, useGetProposalsQuery } from "../../store/api";
+import { useChatStream } from "../../store/useChatStream";
 
 const DAYS: CalendarDay[] = [
   { name: "M", date: 20 },
@@ -21,12 +23,18 @@ const DAYS: CalendarDay[] = [
   { name: "S", date: 26 },
 ];
 const HOURS = ["9A", "11", "1P", "3", "5"];
-const SLOTS: ProposalSlot[] = [
-  { day: 4, hour: 3.2, mins: 50, label: "5 PM", tone: "coral" },
-  { day: 5, hour: 1.1, mins: 50, label: "11 AM", tone: "coral" },
-];
 
 export function MobileBookingPage() {
+  const dispatch = useAppDispatch();
+  const hostSlug = useAppSelector((s) => s.booking.hostSlug);
+  const week = useAppSelector((s) => s.booking.week);
+  const durationMins = useAppSelector((s) => s.booking.durationMins);
+  const chatDraft = useAppSelector((s) => s.booking.chatDraft);
+
+  const hostQ = useGetHostQuery(hostSlug);
+  const propQ = useGetProposalsQuery({ hostSlug, week, dur: durationMins });
+  const chat = useChatStream();
+
   return (
     <Phone>
       <MobileBar trailing={<Button size="sm" variant="ghost">✕</Button>} />
@@ -39,14 +47,7 @@ export function MobileBookingPage() {
         }}
       >
         <Eyebrow>Booking with</Eyebrow>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            marginTop: 4,
-          }}
-        >
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
           <div
             style={{
               width: 36,
@@ -60,7 +61,7 @@ export function MobileBookingPage() {
               fontSize: 15,
             }}
           >
-            S
+            {hostQ.data?.initial ?? "S"}
           </div>
           <div>
             <div
@@ -70,7 +71,7 @@ export function MobileBookingPage() {
                 letterSpacing: "-0.5px",
               }}
             >
-              Shawn Chen
+              {hostQ.data?.name ?? "…"}
             </div>
             <div
               style={{
@@ -79,11 +80,11 @@ export function MobileBookingPage() {
                 fontFamily: "var(--font-mono)",
               }}
             >
-              30 min · Zoom
+              {durationMins} min · Zoom
             </div>
           </div>
           <div style={{ marginLeft: "auto" }}>
-            <Duration value="30m" />
+            <Duration value={`${durationMins}m`} />
           </div>
         </div>
       </div>
@@ -108,7 +109,9 @@ export function MobileBookingPage() {
                 lineHeight: 1.4,
               }}
             >
-              Found <b>2 openings</b> matching <Token tone="slate">fri/sat afternoon</Token>.
+              {propQ.isLoading
+                ? "Loading proposals…"
+                : `${propQ.data?.length ?? 0} openings this week.`}
             </div>
           </div>
           <div
@@ -119,7 +122,18 @@ export function MobileBookingPage() {
             }}
           />
           <div style={{ padding: "10px 14px 12px" }}>
-            <Input placeholder='"sat morning?"' caret action="Send" />
+            <ChatInput
+              value={chatDraft}
+              onChange={(v) => dispatch(setChatDraft(v))}
+              onSubmit={() => chat.send(chatDraft)}
+              disabled={chat.status === "streaming" || chat.status === "disabled"}
+              placeholder='"sat morning?"'
+              hint={
+                chat.status === "disabled"
+                  ? "Set SIMPLECAL_ANTHROPIC_API_KEY"
+                  : undefined
+              }
+            />
           </div>
         </div>
       </div>
@@ -133,7 +147,16 @@ export function MobileBookingPage() {
           minHeight: 0,
         }}
       >
-        <Calendar width={348} height={260} days={DAYS} hours={HOURS} slots={SLOTS} todayIdx={4} />
+        <Calendar
+          width={348}
+          height={260}
+          days={DAYS}
+          hours={HOURS}
+          slots={propQ.data ?? []}
+          dim={propQ.isFetching}
+          todayIdx={4}
+          onSlotClick={(slot) => dispatch(selectSlot(slot))}
+        />
       </div>
 
       <BottomNav active="Book" />

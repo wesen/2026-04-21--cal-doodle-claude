@@ -5,23 +5,22 @@ import {
   Button,
   Eyebrow,
 } from "../../components";
+import { AuthGate } from "../../auth/AuthGate";
+import { useGetDashboardQuery, useGetHostQuery } from "../../store/api";
+import { useAppSelector } from "../../store";
 import type { Tone } from "../../types";
 
-const STATS: Array<[string, string, Tone | "ink"]> = [
-  ["Booked", "7", "ink"],
-  ["Saved", "2h 14m", "moss"],
-  ["Reply", "4 min", "slate"],
-  ["Show", "96%", "ochre"],
-];
+function toneBg(tone: Tone | "ink"): string {
+  return tone === "ink" ? "var(--color-ink)" : `var(--tone-${tone})`;
+}
 
-const UPCOMING: Array<[string, string, string, Tone | "ink"]> = [
-  ["Today", "2:00 PM", "Marta Reyes", "moss"],
-  ["Today", "4:30 PM", "Lin Park", "ink"],
-  ["Tomorrow", "10:00 AM", "Dev Singh", "ink"],
-  ["Thu Apr 24", "5:00 PM", "Marta Reyes", "coral"],
-];
+function DashboardInner() {
+  const hostSlug = useAppSelector((s) => s.booking.hostSlug);
+  const hostQ = useGetHostQuery(hostSlug);
+  const dashQ = useGetDashboardQuery();
+  const stats = dashQ.data?.stats ?? [];
+  const upcoming = dashQ.data?.upcoming ?? [];
 
-export function MobileDashboardPage() {
   return (
     <Phone>
       <MobileBar
@@ -40,7 +39,7 @@ export function MobileDashboardPage() {
               fontSize: 12,
             }}
           >
-            S
+            {hostQ.data?.initial ?? "S"}
           </div>
         }
       />
@@ -48,15 +47,18 @@ export function MobileDashboardPage() {
       <div
         style={{
           flex: 1,
-          overflow: "hidden",
+          overflow: "auto",
           padding: "14px 14px 8px",
           display: "flex",
           flexDirection: "column",
           gap: 12,
         }}
       >
+        {dashQ.isLoading && (
+          <div style={{ color: "var(--color-ink-3)", fontSize: 13 }}>Loading…</div>
+        )}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          {STATS.map(([l, v, tone], i) => (
+          {stats.slice(0, 4).map((s, i) => (
             <div
               key={i}
               style={{
@@ -73,13 +75,10 @@ export function MobileDashboardPage() {
                     width: 5,
                     height: 5,
                     borderRadius: "50%",
-                    background:
-                      tone === "ink"
-                        ? "var(--color-ink)"
-                        : `var(--tone-${tone})`,
+                    background: toneBg(s.tone),
                   }}
                 />
-                <Eyebrow>{l}</Eyebrow>
+                <Eyebrow>{s.label}</Eyebrow>
               </div>
               <div
                 style={{
@@ -89,7 +88,7 @@ export function MobileDashboardPage() {
                   marginTop: 4,
                 }}
               >
-                {v}
+                {s.value}
               </div>
             </div>
           ))}
@@ -114,12 +113,24 @@ export function MobileDashboardPage() {
                 marginTop: 2,
               }}
             >
-              Next 4 meetings
+              Next {upcoming.length} meetings
             </div>
           </div>
-          {UPCOMING.map(([d, t, n], i) => (
+          {upcoming.length === 0 && !dashQ.isLoading && (
             <div
-              key={i}
+              style={{
+                padding: "20px 16px",
+                color: "var(--color-ink-3)",
+                fontSize: 12,
+                textAlign: "center",
+              }}
+            >
+              None.
+            </div>
+          )}
+          {upcoming.map((m, i) => (
+            <div
+              key={m.id ?? i}
               style={{
                 padding: "12px 16px",
                 borderTop: "1px solid var(--color-line-2)",
@@ -129,7 +140,7 @@ export function MobileDashboardPage() {
                 alignItems: "center",
               }}
             >
-              <Eyebrow>{d}</Eyebrow>
+              <Eyebrow>{m.day}</Eyebrow>
               <div>
                 <div
                   style={{
@@ -138,7 +149,7 @@ export function MobileDashboardPage() {
                     letterSpacing: "-0.1px",
                   }}
                 >
-                  {n}
+                  {m.name}
                 </div>
                 <div
                   style={{
@@ -148,7 +159,7 @@ export function MobileDashboardPage() {
                     marginTop: 2,
                   }}
                 >
-                  {t}
+                  {m.time}
                 </div>
               </div>
               <Button size="sm" variant="ghost">
@@ -157,10 +168,16 @@ export function MobileDashboardPage() {
             </div>
           ))}
         </div>
-
-        <Button full>View all meetings →</Button>
       </div>
       <BottomNav active="Meetings" />
     </Phone>
+  );
+}
+
+export function MobileDashboardPage() {
+  return (
+    <AuthGate>
+      <DashboardInner />
+    </AuthGate>
   );
 }
