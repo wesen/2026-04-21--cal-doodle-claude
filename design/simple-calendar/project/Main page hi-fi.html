@@ -1,0 +1,182 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Hi-fi Main Page — Retro Mac (3 directions)</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #ededed; }
+  * { box-sizing: border-box; }
+  @keyframes retro-caret { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="retro-main-page.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+const TWEAKS = /*EDITMODE-BEGIN*/{
+  "activeDirection": "all",
+  "artboardWidth": 1200,
+  "artboardHeight": 780,
+  "accentPalette": "default"
+}/*EDITMODE-END*/;
+
+const PALETTES = {
+  default: { tint1: 'oklch(0.55 0.13 27)',  tint2: 'oklch(0.55 0.13 240)', tint3: 'oklch(0.55 0.13 150)', tint4: 'oklch(0.58 0.11 70)' },
+  cool:    { tint1: 'oklch(0.55 0.13 280)', tint2: 'oklch(0.55 0.13 220)', tint3: 'oklch(0.55 0.13 180)', tint4: 'oklch(0.58 0.11 140)' },
+  warm:    { tint1: 'oklch(0.55 0.13 20)',  tint2: 'oklch(0.55 0.13 60)',  tint3: 'oklch(0.55 0.13 110)', tint4: 'oklch(0.58 0.11 35)' },
+  mono:    { tint1: '#1a1a1a', tint2: '#1a1a1a', tint3: '#1a1a1a', tint4: '#1a1a1a' },
+};
+
+function applyPalette(name) {
+  const p = PALETTES[name] || PALETTES.default;
+  RM.tint1 = p.tint1; RM.tint2 = p.tint2; RM.tint3 = p.tint3; RM.tint4 = p.tint4;
+}
+
+function App() {
+  const [tweaks, setTweaks] = React.useState(TWEAKS);
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const d = e.data || {};
+      if (d.type === '__activate_edit_mode') setOpen(true);
+      if (d.type === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const update = (patch) => {
+    setTweaks(t => ({ ...t, ...patch }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: patch }, '*');
+  };
+
+  applyPalette(tweaks.accentPalette);
+
+  const W = tweaks.artboardWidth;
+  const H = tweaks.artboardHeight;
+
+  const frames = [
+    { id: 'classic', label: '01 · System 1 Classic', sub: 'Single window. Menu bar, chat sidebar, calendar pane, floating confirm palette.', comp: <D1_SystemClassic/> },
+    { id: 'desktop', label: '02 · Multi-window desktop', sub: 'Three draggable windows on a dithered desktop. Playful metaphor.', comp: <D2_Desktop/> },
+    { id: 'hypercard', label: '03 · HyperCard / zine', sub: 'Looser 1-bit. Typewriter log + highlighter swipes as the "color" moments.', comp: <D3_Hypercard/> },
+  ];
+
+  const visible = tweaks.activeDirection === 'all' ? frames : frames.filter(f => f.id === tweaks.activeDirection);
+
+  return (
+    <DesignCanvas>
+      <div style={{ padding: '0 60px 30px', maxWidth: 1100 }}>
+        <div style={{ fontSize: 28, fontWeight: 600, color: 'rgba(40,30,20,0.85)', letterSpacing: -0.4, fontFamily: RM.pixel }}>
+          Main booking page — hi-fi · retro Mac direction
+        </div>
+        <div style={{ fontSize: 14, color: 'rgba(60,50,40,0.7)', marginTop: 6, lineHeight: 1.55, fontFamily: 'Helvetica, system-ui, sans-serif' }}>
+          Three explorations of the same scenario (guest chats → 4 proposed slots → picks Fri 5pm).
+          All three share monochrome System-1 chrome (pixel type, 1-bit dither, hairline borders) with subtle
+          modern color reserved for text moments — user's request in <span style={{ color: RM.tint1 }}>coral</span>,
+          the bot's parsed tokens in <span style={{ color: RM.tint2 }}>slate</span>,
+          the confirmed slot in <span style={{ color: RM.tint3 }}>moss</span>.
+          Chrome stays 1-bit throughout.
+        </div>
+      </div>
+
+      <DCSection title="Three directions" subtitle="Side-by-side so you can diff the metaphors. Open Tweaks (top toolbar) to focus on one or change accent hues.">
+        {visible.map(f => (
+          <DCArtboard key={f.id} label={f.label} width={W} height={H}>
+            {f.comp}
+          </DCArtboard>
+        ))}
+      </DCSection>
+
+      <div style={{ padding: '0 60px 40px', maxWidth: 1000, fontFamily: 'Helvetica, system-ui, sans-serif', fontSize: 13, color: '#4a4a4a', lineHeight: 1.6 }}>
+        <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 8, color: '#1a1a1a' }}>Notes on each direction</div>
+        <div style={{ marginBottom: 10 }}>
+          <b>01 · System 1 Classic</b> — most conservative. Works if the brand wants retro but serious.
+          Only two windows on screen: the app shell + a tool-palette-style Confirm popover.
+          Calendar cells are crisp; selected slot is inverse video with a boxed shadow (a System-1 tell).
+        </div>
+        <div style={{ marginBottom: 10 }}>
+          <b>02 · Multi-window desktop</b> — boldest. The metaphor goes all the way: chat, calendar, and
+          meeting summary are three independent windows on a dithered desktop, with drive/trash icons on the
+          right. Risk: can feel busy on small screens; the window stacking needs care on mobile.
+        </div>
+        <div style={{ marginBottom: 10 }}>
+          <b>03 · HyperCard / zine</b> — warmest. Typewriter conversation log, highlighter swipes behind
+          key words (this is where modern color shows up most), date tabs like flip-cards, a rubber-stamp
+          "BOOK ME" in the corner. Good if the brand wants personality.
+        </div>
+        <div style={{ color: '#8a8a8a', marginTop: 16 }}>Next: pick one and I'll roll it across the full 22-frame set (guest flow, owner dash, mobile).</div>
+      </div>
+
+      {open && (
+        <div style={{
+          position: 'fixed', bottom: 20, right: 20, width: 280,
+          background: '#fff', border: `1.5px solid #1a1a1a`,
+          padding: 14, boxShadow: '3px 3px 0 rgba(0,0,0,0.2)',
+          fontFamily: 'Helvetica, system-ui, sans-serif', fontSize: 12, zIndex: 100,
+        }}>
+          <div style={{ fontWeight: 700, marginBottom: 10, fontFamily: RM.pixel, fontSize: 14 }}>◆ Tweaks</div>
+
+          <div style={{ color: '#666', marginBottom: 4 }}>Show</div>
+          <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap' }}>
+            {[['all','all 3'],['classic','01 classic'],['desktop','02 desktop'],['hypercard','03 zine']].map(([v,l]) => (
+              <label key={v} style={{
+                padding: '3px 8px', border: '1.5px solid #1a1a1a',
+                background: tweaks.activeDirection === v ? '#1a1a1a' : '#fff',
+                color: tweaks.activeDirection === v ? '#fff' : '#1a1a1a',
+                cursor: 'pointer', fontSize: 11,
+              }}>
+                <input type="radio" name="dir" style={{ display: 'none' }}
+                  checked={tweaks.activeDirection === v}
+                  onChange={() => update({ activeDirection: v })}/>
+                {l}
+              </label>
+            ))}
+          </div>
+
+          <div style={{ color: '#666', marginBottom: 4 }}>Accent palette</div>
+          <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap' }}>
+            {[['default','default'],['warm','warm'],['cool','cool'],['mono','none']].map(([v,l]) => (
+              <label key={v} style={{
+                padding: '3px 8px', border: '1.5px solid #1a1a1a',
+                background: tweaks.accentPalette === v ? '#1a1a1a' : '#fff',
+                color: tweaks.accentPalette === v ? '#fff' : '#1a1a1a',
+                cursor: 'pointer', fontSize: 11,
+              }}>
+                <input type="radio" name="pal" style={{ display: 'none' }}
+                  checked={tweaks.accentPalette === v}
+                  onChange={() => update({ accentPalette: v })}/>
+                {l}
+              </label>
+            ))}
+          </div>
+
+          <label style={{ display: 'block', marginBottom: 10 }}>
+            <div style={{ color: '#666', marginBottom: 4 }}>Artboard W · {tweaks.artboardWidth}px</div>
+            <input type="range" min="900" max="1440" step="20" value={tweaks.artboardWidth}
+              onChange={(e)=>update({ artboardWidth: +e.target.value })} style={{ width: '100%' }}/>
+          </label>
+          <label style={{ display: 'block' }}>
+            <div style={{ color: '#666', marginBottom: 4 }}>Artboard H · {tweaks.artboardHeight}px</div>
+            <input type="range" min="600" max="900" step="20" value={tweaks.artboardHeight}
+              onChange={(e)=>update({ artboardHeight: +e.target.value })} style={{ width: '100%' }}/>
+          </label>
+        </div>
+      )}
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

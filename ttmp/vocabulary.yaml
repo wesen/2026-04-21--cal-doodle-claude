@@ -5,6 +5,18 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: cal
+      description: cal
+    - slug: design-system
+      description: design-system
+    - slug: frontend
+      description: frontend
+    - slug: react
+      description: react
+    - slug: rtk-query
+      description: rtk-query
+    - slug: storybook
+      description: storybook
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

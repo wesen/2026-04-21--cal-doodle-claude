@@ -1,0 +1,39 @@
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+dist/
+vendor/
+
+# Secrets / env
+.env
+.envrc
+.direnv/
+.history/
+
+# Runtime state
+var/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite-journal
+
+# Frontend
+node_modules
+web/dist
+web/storybook-static
+
+# Editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Caches
+.cache/
+.turbo/

@@ -1,0 +1,147 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Hi-fi MVP screens — Minimal Modern</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f6f4ee; }
+  * { box-sizing: border-box; }
+  @keyframes mm-caret { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="mm-system.jsx"></script>
+<script type="text/babel" src="mm-screens-desktop.jsx"></script>
+<script type="text/babel" src="mm-screens-mobile.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+const TWEAKS = /*EDITMODE-BEGIN*/{
+  "desktopWidth": 1280,
+  "desktopHeight": 800,
+  "phoneWidth": 380,
+  "phoneHeight": 720
+}/*EDITMODE-END*/;
+
+function App() {
+  const [t, setT] = React.useState(TWEAKS);
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const d = e.data || {};
+      if (d.type === '__activate_edit_mode') setOpen(true);
+      if (d.type === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const update = (patch) => {
+    setT(v => ({ ...v, ...patch }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: patch }, '*');
+  };
+
+  const W = t.desktopWidth, H = t.desktopHeight;
+  const PW = t.phoneWidth, PH = t.phoneHeight;
+
+  return (
+    <DesignCanvas>
+      <div style={{ padding: '0 60px 30px', maxWidth: 1100, fontFamily: 'Helvetica, system-ui, sans-serif' }}>
+        <div style={{
+          fontFamily: '"Fraunces", Georgia, serif',
+          fontSize: 36, fontWeight: 400, color: '#17171a', letterSpacing: -1.1,
+        }}>
+          MVP · Minimal Modern — all 22 frames
+        </div>
+        <div style={{ fontSize: 14, color: '#3f3f44', marginTop: 10, lineHeight: 1.6, maxWidth: 780 }}>
+          The A · Inset Card direction extended into a full design system and applied to every
+          MVP screen. Shared primitives: Fraunces display · Helvetica body · JetBrains Mono eyebrows
+          and timestamps · two off-whites and a single hairline · accents at chroma 0.09, used only
+          in text and thin marks. Every surface is a soft-rounded card floating on paper.
+        </div>
+      </div>
+
+      <DCSection title="1 · Guest booking flow" subtitle="Entry → parsed → proposals → selected → details → confirmed. Plus refinement, conflict, and empty states.">
+        <DCArtboard label="1.1 · Entry / empty state" width={W} height={H}><MM_Entry/></DCArtboard>
+        <DCArtboard label="1.2 · Chat parsing" width={W} height={H}><MM_Parsing/></DCArtboard>
+        <DCArtboard label="1.3 · Proposals applied" width={W} height={H}><MM_Proposals/></DCArtboard>
+        <DCArtboard label="1.4 · Slot selected (held)" width={W} height={H}><MM_SlotPicked/></DCArtboard>
+        <DCArtboard label="1.5 · Details form" width={W} height={H}><MM_Details/></DCArtboard>
+        <DCArtboard label="1.6 · Conflict (overlay on)" width={W} height={H}><MM_Conflict/></DCArtboard>
+        <DCArtboard label="1.7 · Refinement" width={W} height={H}><MM_Refine/></DCArtboard>
+        <DCArtboard label="1.8 · Confirmed" width={W} height={H}><MM_Confirmed/></DCArtboard>
+        <DCArtboard label="1.9 · No availability" width={W} height={H}><MM_Empty/></DCArtboard>
+      </DCSection>
+
+      <DCSection title="2 · Owner auth + onboarding" subtitle="Signup, login, and first-run hours. Same card system, centered on paper.">
+        <DCArtboard label="2.1 · Signup" width={W} height={H}><MM_Signup/></DCArtboard>
+        <DCArtboard label="2.2 · Login" width={W} height={H}><MM_Login/></DCArtboard>
+        <DCArtboard label="2.3 · Onboarding · set hours" width={W} height={H}><MM_Onboarding/></DCArtboard>
+      </DCSection>
+
+      <DCSection title="3 · Owner dashboard + admin" subtitle="Side-nav workspace. Dashboard, event types, availability with plain-english rules, integrations, settings.">
+        <DCArtboard label="3.1 · Dashboard" width={W} height={H}><MM_Dashboard/></DCArtboard>
+        <DCArtboard label="3.2 · Event types" width={W} height={H}><MM_EventTypes/></DCArtboard>
+        <DCArtboard label="3.3 · Availability + AI rules" width={W} height={H}><MM_Availability/></DCArtboard>
+        <DCArtboard label="3.4 · Integrations" width={W} height={H}><MM_Integrations/></DCArtboard>
+        <DCArtboard label="3.5 · Settings" width={W} height={H}><MM_Settings/></DCArtboard>
+      </DCSection>
+
+      <DCSection title="4 · Mobile" subtitle="Same system at a phone scale. Calendar compacts, chat docks at bottom, or goes full-screen.">
+        <DCArtboard label="4.1 · Mobile · booking (compact)" width={PW} height={PH}><MM_M_Booking/></DCArtboard>
+        <DCArtboard label="4.2 · Mobile · chat full-screen" width={PW} height={PH}><MM_M_ChatFull/></DCArtboard>
+        <DCArtboard label="4.3 · Mobile · confirmed" width={PW} height={PH}><MM_M_Confirmed/></DCArtboard>
+        <DCArtboard label="4.4 · Mobile · dashboard (owner)" width={PW} height={PH}><MM_M_Dashboard/></DCArtboard>
+        <DCArtboard label="4.5 · Mobile · login" width={PW} height={PH}><MM_M_Login/></DCArtboard>
+      </DCSection>
+
+      <div style={{ padding: '0 60px 60px', maxWidth: 820, fontFamily: 'Helvetica, system-ui, sans-serif', fontSize: 13, color: '#3f3f44', lineHeight: 1.65 }}>
+        <div style={{ fontFamily: '"Fraunces", Georgia, serif', fontSize: 22, fontWeight: 400, letterSpacing: -0.5, color: '#17171a', marginBottom: 10 }}>
+          Notes on the system
+        </div>
+        <p><b>Primitives.</b> Everything reuses the same handful: <span style={{fontFamily:'JetBrains Mono, monospace'}}>MCard</span>, <span style={{fontFamily:'JetBrains Mono, monospace'}}>MChatCard</span>, <span style={{fontFamily:'JetBrains Mono, monospace'}}>MBtn</span>, <span style={{fontFamily:'JetBrains Mono, monospace'}}>MField</span>, <span style={{fontFamily:'JetBrains Mono, monospace'}}>MInput</span>, <span style={{fontFamily:'JetBrains Mono, monospace'}}>MMCal</span>, <span style={{fontFamily:'JetBrains Mono, monospace'}}>MFooterStrip</span>, <span style={{fontFamily:'JetBrains Mono, monospace'}}>MSideNav</span>. Changing the system in one place changes every screen.</p>
+        <p><b>Chat is always a card.</b> The left panel on every booking screen is <span style={{fontFamily:'JetBrains Mono, monospace'}}>MChatCard</span> — same host block, conversation list, and input. State (parsing, proposals, held, conflict, refinement, empty) differs only in content, not layout.</p>
+        <p><b>Color stays in text.</b> Coral = user voice. Slate = parsed tokens. Moss = confirmed/positive. Ochre = holds, warnings, counters. The selected-slot black pill is the page's single moment of high contrast.</p>
+        <p><b>Mobile keeps the DNA.</b> Same colors, same type, same cards — scaled and stacked. Chat full-screen hides the grid; tap the 📅 icon to toggle back.</p>
+        <p style={{ color: '#76767c', marginTop: 14 }}>Open Tweaks to resize the desktop/phone artboards.</p>
+      </div>
+
+      {open && (
+        <div style={{
+          position: 'fixed', bottom: 20, right: 20, width: 260,
+          background: '#fbfaf6', border: '1px solid #e7e5e0', borderRadius: 6, padding: 16,
+          fontFamily: 'Helvetica, system-ui, sans-serif', fontSize: 12, zIndex: 100,
+          boxShadow: '0 2px 20px rgba(0,0,0,0.06)',
+        }}>
+          <div style={{ fontFamily: '"Fraunces", Georgia, serif', fontSize: 16, fontWeight: 400, letterSpacing: -0.3, marginBottom: 14 }}>Tweaks</div>
+          {[
+            ['desktopWidth', 'Desktop W', 1100, 1440, 20],
+            ['desktopHeight', 'Desktop H', 680, 960, 20],
+            ['phoneWidth', 'Phone W', 340, 420, 10],
+            ['phoneHeight', 'Phone H', 640, 820, 10],
+          ].map(([k, l, mn, mx, st]) => (
+            <label key={k} style={{ display: 'block', marginBottom: 10 }}>
+              <div style={{ color: '#76767c', fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 4 }}>{l} · {t[k]}</div>
+              <input type="range" min={mn} max={mx} step={st} value={t[k]}
+                onChange={(e)=>update({ [k]: +e.target.value })} style={{ width: '100%' }}/>
+            </label>
+          ))}
+        </div>
+      )}
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

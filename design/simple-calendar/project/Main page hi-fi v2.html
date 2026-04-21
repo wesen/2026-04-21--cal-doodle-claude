@@ -1,0 +1,168 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Hi-fi Main Page — Minimal Modern</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f6f4ee; }
+  * { box-sizing: border-box; }
+  @keyframes retro-caret { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+  @keyframes mm-caret { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&family=VT323&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="retro-main-page.jsx"></script>
+<script type="text/babel" src="minimal-modern.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+const TWEAKS = /*EDITMODE-BEGIN*/{
+  "showRetro": false,
+  "artboardWidth": 1280,
+  "artboardHeight": 820,
+  "accentHue": "default"
+}/*EDITMODE-END*/;
+
+const PALETTES = {
+  default: { tint1: 'oklch(0.55 0.09 27)',  tint2: 'oklch(0.55 0.09 245)', tint3: 'oklch(0.55 0.09 155)', tint4: 'oklch(0.58 0.08 70)' },
+  cool:    { tint1: 'oklch(0.55 0.09 270)', tint2: 'oklch(0.55 0.09 220)', tint3: 'oklch(0.55 0.09 180)', tint4: 'oklch(0.58 0.08 140)' },
+  warm:    { tint1: 'oklch(0.55 0.09 20)',  tint2: 'oklch(0.55 0.09 55)',  tint3: 'oklch(0.55 0.09 110)', tint4: 'oklch(0.58 0.08 35)' },
+  mono:    { tint1: '#17171a', tint2: '#17171a', tint3: '#17171a', tint4: '#17171a' },
+};
+
+function applyPalette(name) {
+  const p = PALETTES[name] || PALETTES.default;
+  MM.tint1 = p.tint1; MM.tint2 = p.tint2; MM.tint3 = p.tint3; MM.tint4 = p.tint4;
+}
+
+function App() {
+  const [tweaks, setTweaks] = React.useState(TWEAKS);
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const d = e.data || {};
+      if (d.type === '__activate_edit_mode') setOpen(true);
+      if (d.type === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const update = (patch) => {
+    setTweaks(t => ({ ...t, ...patch }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: patch }, '*');
+  };
+
+  applyPalette(tweaks.accentHue);
+  const W = tweaks.artboardWidth;
+  const H = tweaks.artboardHeight;
+
+  return (
+    <DesignCanvas>
+      <div style={{ padding: '0 60px 30px', maxWidth: 1100, fontFamily: 'Helvetica, system-ui, sans-serif' }}>
+        <div style={{
+          fontFamily: '"Fraunces", Georgia, serif',
+          fontSize: 34, fontWeight: 400, color: '#17171a',
+          letterSpacing: -1,
+        }}>
+          Main booking page — minimal modern
+        </div>
+        <div style={{ fontSize: 14, color: '#3f3f44', marginTop: 10, lineHeight: 1.6, maxWidth: 780 }}>
+          Three ways to give the chat panel a sense of its own surface — all minimal, modern, and calm.
+          Same type system, same palette discipline, same calendar on the right. Only the left-panel
+          framing changes: a floating card, a color block, or a single hairline rule.
+        </div>
+      </div>
+
+      <DCSection title="Direction 04 · Three ways to offset the chat panel" subtitle="All minimal-modern — one shared system, three ways to give the chat panel its own surface.">
+        <DCArtboard label="A · Inset card — soft rounded card floating on paper" width={W} height={H}>
+          <D4_MinimalModern variant="card"/>
+        </DCArtboard>
+        <DCArtboard label="B · Color block — deeper warm neutral, full-bleed" width={W} height={H}>
+          <D4_MinimalModern variant="block"/>
+        </DCArtboard>
+        <DCArtboard label="C · Rule only — same surface, separated by a hairline & wider gutter" width={W} height={H}>
+          <D4_MinimalModern variant="rule"/>
+        </DCArtboard>
+      </DCSection>
+
+      {tweaks.showRetro && (
+        <DCSection title="For reference · the retro directions" subtitle="Previous explorations. Toggle off in Tweaks once you've decided.">
+          <DCArtboard label="01 · System 1 Classic" width={W} height={H}><D1_SystemClassic/></DCArtboard>
+          <DCArtboard label="02 · Multi-window desktop" width={W} height={H}><D2_Desktop/></DCArtboard>
+          <DCArtboard label="03 · HyperCard / zine" width={W} height={H}><D3_Hypercard/></DCArtboard>
+        </DCSection>
+      )}
+
+      <div style={{ padding: '0 60px 60px', maxWidth: 820, fontFamily: 'Helvetica, system-ui, sans-serif', fontSize: 13, color: '#3f3f44', lineHeight: 1.65 }}>
+        <div style={{ fontFamily: '"Fraunces", Georgia, serif', fontSize: 22, fontWeight: 400, letterSpacing: -0.5, color: '#17171a', marginBottom: 10 }}>
+          Notes on the three panel treatments
+        </div>
+        <p><b>A · Inset card.</b> Chat lifts off the page as a soft-rounded card, 20px inset, with a near-invisible shadow and a hairline border. Reads as a distinct object without feeling like a window. Most "product-y" of the three. Works well if this page will grow more surfaces later.</p>
+        <p><b>B · Color block.</b> Chat sits on a warm taupe (<span style={{ fontFamily: 'JetBrains Mono, monospace' }}>#ece9df</span>) — one shade deeper than paper. Full-bleed, divided by a single hairline. Feels editorial, like a magazine column. Most grounded and calm; the calendar gets to breathe as the primary surface.</p>
+        <p><b>C · Rule only.</b> Chat and calendar share the same paper color, separated by a single 1px rule and a wider gutter. Quietest of the three — almost furniture. Good if you want nothing to compete with the selected-slot black pill.</p>
+        <p style={{ color: '#76767c', marginTop: 14 }}>Pick one and I'll roll it to the full 22-frame flow.</p>
+      </div>
+
+      {open && (
+        <div style={{
+          position: 'fixed', bottom: 20, right: 20, width: 260,
+          background: '#fbfaf6', border: '1px solid #e7e5e0',
+          borderRadius: 6, padding: 16,
+          fontFamily: 'Helvetica, system-ui, sans-serif', fontSize: 12, zIndex: 100,
+          boxShadow: '0 2px 20px rgba(0,0,0,0.06)',
+        }}>
+          <div style={{ fontFamily: '"Fraunces", Georgia, serif', fontSize: 16, fontWeight: 400, letterSpacing: -0.3, marginBottom: 14 }}>Tweaks</div>
+
+          <div style={{ color: '#76767c', fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 6 }}>Accent hue</div>
+          <div style={{ display: 'flex', gap: 4, marginBottom: 14, flexWrap: 'wrap' }}>
+            {[['default','neutral'],['warm','warm'],['cool','cool'],['mono','none']].map(([v,l]) => (
+              <label key={v} style={{
+                padding: '5px 11px', border: '1px solid #e7e5e0', borderRadius: 999,
+                background: tweaks.accentHue === v ? '#17171a' : 'transparent',
+                color: tweaks.accentHue === v ? '#fbfaf6' : '#17171a',
+                cursor: 'pointer', fontSize: 12, fontWeight: 500,
+              }}>
+                <input type="radio" name="pal" style={{ display: 'none' }}
+                  checked={tweaks.accentHue === v}
+                  onChange={() => update({ accentHue: v })}/>
+                {l}
+              </label>
+            ))}
+          </div>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, cursor: 'pointer' }}>
+            <input type="checkbox" checked={tweaks.showRetro}
+              onChange={(e)=>update({ showRetro: e.target.checked })}/>
+            <span>Show retro references</span>
+          </label>
+
+          <label style={{ display: 'block', marginBottom: 10 }}>
+            <div style={{ color: '#76767c', fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 4 }}>Width · {tweaks.artboardWidth}</div>
+            <input type="range" min="1000" max="1440" step="20" value={tweaks.artboardWidth}
+              onChange={(e)=>update({ artboardWidth: +e.target.value })} style={{ width: '100%' }}/>
+          </label>
+          <label style={{ display: 'block' }}>
+            <div style={{ color: '#76767c', fontFamily: 'JetBrains Mono, monospace', fontSize: 10, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 4 }}>Height · {tweaks.artboardHeight}</div>
+            <input type="range" min="700" max="960" step="20" value={tweaks.artboardHeight}
+              onChange={(e)=>update({ artboardHeight: +e.target.value })} style={{ width: '100%' }}/>
+          </label>
+        </div>
+      )}
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
