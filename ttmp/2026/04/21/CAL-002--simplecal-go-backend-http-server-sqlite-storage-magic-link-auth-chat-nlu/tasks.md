@@ -5,16 +5,16 @@
 
 - [x] Phase A · go mod init, Makefile, golangci, lefthook, goreleaser, CI workflows
 - [x] Phase A · cmd/simplecal/main.go cobra root with serve stub
-- [ ] Phase B · pkg/config/backend.go Glazed backend settings section
-- [ ] Phase B · pkg/web/embed.go + pkg/server/embed.go SPA fallback
-- [ ] Phase B · pkg/server/http.go boot sequence and graceful shutdown
-- [ ] Phase B · cmd/simplecal/cmds/serve.go wire config + boot
-- [ ] Phase B · GET /api/health endpoint
-- [ ] Phase C · pkg/db/db.go Open(dsn) with WAL/FK/busy_timeout
-- [ ] Phase C · pkg/db/migrations.go embed + runner
-- [ ] Phase C · 0001_init.sql hosts, event_types, weekly_hours, rules, magic_tokens, sessions
-- [ ] Phase C · 0002_bookings.sql holds + bookings
-- [ ] Phase C · 0003_seed_shawn.sql fixture host + event types
+- [x] Phase B · pkg/config/backend.go Glazed backend settings section
+- [x] Phase B · pkg/web/embed.go + pkg/server/embed.go SPA fallback
+- [x] Phase B · pkg/server/http.go boot sequence and graceful shutdown
+- [x] Phase B · cmd/simplecal/cmds/serve.go wire config + boot
+- [x] Phase B · GET /api/health endpoint
+- [x] Phase C · pkg/db/db.go Open(dsn) with WAL/FK/busy_timeout
+- [x] Phase C · pkg/db/migrations.go embed + runner
+- [x] Phase C · 0001_init.sql hosts, event_types, weekly_hours, rules, magic_tokens, sessions
+- [x] Phase C · 0002_bookings.sql holds + bookings
+- [x] Phase C · 0003_seed_shawn.sql fixture host + event types
 - [ ] Phase D · pkg/hosts models + repo + tests
 - [ ] Phase D · GET /api/host/:slug + GET /api/event-types handler
 - [ ] Phase E · pkg/availability models + repo

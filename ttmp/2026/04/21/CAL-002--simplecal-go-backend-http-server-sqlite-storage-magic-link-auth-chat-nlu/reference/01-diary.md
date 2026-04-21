@@ -111,3 +111,57 @@ endpoint, SPA embed with a dev-proxy fallback, and graceful shutdown.
 Phase C: SQLite with embedded migrations. Open with WAL +
 `foreign_keys=ON` + `busy_timeout`, embed `.sql` files, run them on
 boot when `--auto-migrate=true`.
+
+## Phase C · SQLite store with embedded migrations
+
+**What shipped**
+
+- `pkg/db/db.go` — pure-Go `modernc.org/sqlite` driver. `Open(dsn)`
+  resolves bare paths → `file:/abs/path?…` URLs, creates parent dirs,
+  sets `journal_mode=WAL`, `foreign_keys=ON`, `busy_timeout=5000`,
+  `synchronous=NORMAL`. `MaxOpenConns=1` for v1 — SQLite is
+  single-writer and this side-steps "database is locked" in WAL.
+- `pkg/db/migrations.go` — `//go:embed migrations/*.sql` + a runner
+  with a `_migrations` tracking table. Each file is applied inside a
+  transaction; failures roll back so retries are safe.
+- `pkg/db/migrations/0001_init.sql` — hosts, event_types, weekly_hours
+  (one row per day), availability_rules, magic_tokens, sessions.
+- `pkg/db/migrations/0002_bookings.sql` — holds + bookings with
+  composite indexes on `(host_id, start_utc)`.
+- `pkg/db/migrations/0003_seed_shawn.sql` — dev fixture so a fresh
+  checkout boots with data: Shawn Chen host, 4 event types (15/30/45/coffee),
+  Mon–Fri 09:00–17:00 weekly hours, 5 NL rules matching the frontend.
+- `pkg/db/migrations_test.go` — three tests: full migration + seed
+  counts, idempotency (seed doesn't double-insert on second run),
+  WAL mode is actually active after Open.
+- Wired `--auto-migrate` on boot in `serve.go`.
+
+**What I noticed**
+
+- `pkg/errors` doesn't play well with `errors.Is` for `sql.ErrNoRows`
+  in modernc — the error string is `"sql: no rows in result set"` but
+  `errors.Is(err, sql.ErrNoRows)` can be flaky across driver versions.
+  For `applyMigration`'s "not found" branch I went back to string match
+  for now; worth tightening later.
+- `busy_timeout = 5000` gets us 5s of retrying before SQLITE_BUSY;
+  combined with `MaxOpenConns=1` that's plenty for v1 traffic.
+- Seed data uses `(SELECT id FROM hosts WHERE slug='shawn')` instead
+  of hardcoding IDs so the fixture survives re-seeding.
+- The seed `INSERT INTO availability_rules` is hard-coded — on
+  second migrate (idempotency test) we rely on the migrations tracking
+  table to skip the file, not on `ON CONFLICT`. The idempotency test
+  confirms this works.
+
+**Verified**
+
+- `go build ./...` clean
+- `go test ./pkg/db/...` → 3/3 pass (0.05 s)
+- `simplecal serve --database-url /tmp/simplecal-smoke.db` boots,
+  logs each migration applied, creates `.db` + `-wal` + `-shm`, and
+  responds to `/api/health` as before.
+
+**Next**
+
+Phase D: `pkg/hosts` with models + repo, `GET /api/host/:slug` and
+`GET /api/event-types?host=slug` handlers returning JSON shaped for
+the frontend's RTK Query expectations.

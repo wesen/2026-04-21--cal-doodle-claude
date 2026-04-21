@@ -9,6 +9,7 @@ import (
 	"time"
 
 	simpleconfig "github.com/go-go-golems/simplecal/pkg/config"
+	simpledb "github.com/go-go-golems/simplecal/pkg/db"
 	"github.com/rs/zerolog/log"
 )
 
@@ -18,6 +19,7 @@ type ServerOptions struct {
 	Port            int
 	Version         string
 	BackendSettings *simpleconfig.Settings
+	DB              *simpledb.DB
 	StartedAt       time.Time
 }
 

@@ -12,8 +12,10 @@ import (
 	"github.com/go-go-golems/glazed/pkg/cmds/schema"
 	"github.com/go-go-golems/glazed/pkg/cmds/values"
 	simpleconfig "github.com/go-go-golems/simplecal/pkg/config"
+	simpledb "github.com/go-go-golems/simplecal/pkg/db"
 	"github.com/go-go-golems/simplecal/pkg/server"
 	pkgerrors "github.com/pkg/errors"
+	"github.com/rs/zerolog/log"
 )
 
 // ServeCommand exposes `simplecal serve` — boots the HTTP server.
@@ -100,11 +102,25 @@ func (c *ServeCommand) Run(ctx context.Context, parsedValues *values.Values) err
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	db, err := simpledb.Open(backendSettings.DatabaseURL)
+	if err != nil {
+		return pkgerrors.Wrap(err, "open database")
+	}
+	defer func() { _ = db.Close() }()
+
+	if backendSettings.AutoMigrate {
+		log.Info().Str("dsn", backendSettings.DatabaseURL).Msg("running migrations")
+		if err := db.Migrate(ctx); err != nil {
+			return pkgerrors.Wrap(err, "migrate")
+		}
+	}
+
 	return server.Run(ctx, server.ServerOptions{
 		Host:            settings.ListenHost,
 		Port:            settings.ListenPort,
 		Version:         c.version,
 		BackendSettings: backendSettings,
+		DB:              db,
 		StartedAt:       time.Now(),
 	})
 }
