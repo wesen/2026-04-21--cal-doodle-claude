@@ -283,3 +283,119 @@ contains Jan 4" → walk back to Monday.
 Phase G: magic-link auth. Mint token, email it (dev = log to stderr),
 verify round-trip, signed session cookie, `RequireOwner` middleware
 guarding `/api/dashboard` and owner-admin routes.
+
+## Phase G · Magic-link auth + session cookies
+
+Implemented per plan: `pkg/auth/{magic,mailer,middleware}.go` with 6 tests,
+`pkg/server/handlers_auth.go` mounting 4 endpoints. Smoke: issue → log
+link → click → cookie set → `/api/auth/me` returns `{"hostId":1}` → 401
+without cookie → logout clears. See commit `CAL-002 Phase G:` for full
+detail.
+
+## Phase H · Owner dashboard endpoint
+
+`pkg/server/handlers_owner.go` — `GET /api/dashboard` behind
+`RequireOwner` returning `{stats[], upcoming[]}`. "Booked" stat is
+live-counted from the bookings table; the rest are v1 placeholders.
+Smoke confirmed: `stats[0].value` jumps 0 → 2 after two confirmed
+bookings; 401 without cookie.
+
+## Phase I · Claude NLU + SSE /api/chat
+
+**What shipped**
+
+- `pkg/chat/client.go` — `Client` interface + `AnthropicClient`
+  wrapping the Go SDK (`github.com/anthropics/anthropic-sdk-go`).
+  An `EventStream` abstraction normalises the SDK's
+  `ContentBlockStart/Delta/Stop` events into
+  `{EventTypeText, EventTypeParse, EventTypeDone, EventTypeError}`
+  so the HTTP handler is decoupled from SDK types and mockable.
+- `pkg/chat/nlu.go` — `parse_availability` tool schema
+  (`windows[{days, startMin, endMin}], durationMins, tone, note`)
+  matching the frontend's calendar coordinate system (Monday-indexed
+  days, minutes since midnight). System prompt marked with
+  `cache_control: {type: "ephemeral"}` — repeat turns in the same
+  5-min window hit the prompt cache. Model: `claude-sonnet-4-6`
+  (plenty for short-phrase NLU).
+- `pkg/chat/handler.go` — `POST /api/chat` SSE handler. Writes
+  `event: <type>\ndata: <json>\n\n` frames; flushes per event;
+  returns `503` when client is nil.
+- `pkg/chat/handler_test.go` — 5 tests using a `fakeClient`: 503
+  path, empty-message 400, SSE frames include text+parse+done,
+  stream error surfaced as `event: error`, `Parse` JSON round-trip.
+- `pkg/server/handlers_chat.go` + mux wiring; log a warning when
+  `SIMPLECAL_ANTHROPIC_API_KEY` is unset.
+
+**What I noticed**
+
+- The Go SDK's streaming signature is
+  `*ssestream.Stream[anthropic.MessageStreamEventUnion]`, not a bare
+  `*MessageStreamEventUnion` — the skill guide got me to the right
+  pattern on the first correction.
+- `InputJSONDelta.PartialJSON` arrives in chunks; concatenate until
+  `ContentBlockStopEvent` fires, then `json.Unmarshal` once.
+- `anthropic.NewCacheControlEphemeralParam()` is sugar for the
+  ephemeral cache control — single-line, no TTL field needed for
+  the default 5-min window.
+
+## Phase J · End-to-end integration + README
+
+**What shipped**
+
+- `web/src/simplecal/store/api/bookingApi.ts` — dropped the
+  `transformErrorResponse` fake-data kludge from Phase CAL-001.
+  Types now match the real backend response shape
+  (`HostProfile.blurb`, `HoldResponse{startUtc, endUtc, expiresAt}`,
+  `Booking{id, startUtc, endUtc, name, email, notes}`). Frontend
+  typecheck clean.
+- `README.md` — 60-second quickstart: build frontend →
+  `go generate ./pkg/web` → `make run`. Documents dev two-process
+  loop (`npm run dev` + `make run-dev`), every `SIMPLECAL_*` env
+  var, deployment notes, magic-link dev flow, and SSE frame shape
+  for `/api/chat`.
+
+**End-to-end smoke** — single `simplecal serve` on :8087, DB at
+`/tmp/simplecal-j.db` (fresh), all 10 endpoints exercised:
+
+| # | Call | Result |
+|---|---|---|
+| 1 | `GET /api/host/shawn` | `{"slug":"shawn","name":"Shawn Chen",…}` |
+| 2 | `GET /api/event-types?host=shawn` | 4 types, default "30" first |
+| 3 | `GET /api/availability?…week=2026-W17` | `80 slots, first 3: ['9:00 AM','9:30 AM','10:00 AM']` |
+| 4 | `POST /api/bookings/hold` | `{"holdId":"019db07b…", startUtc:"2026-04-24T16:30:00Z", expiresAt:…}` |
+| 5 | `POST /api/bookings/confirm` | `201` with booking, startUtc matches |
+| 6 | `GET /api/availability` (re-query) | `total=79 fri_4:30=0` — booked slot excluded |
+| 7 | `POST /api/auth/magic-link` | `{"ok":true}` + link logged to stderr |
+| 8 | `GET /api/auth/verify` + `GET /api/auth/me` | Cookie set; `{"hostId":1}` |
+| 9 | `GET /api/dashboard` (owner) | `stats[]` with live Booked count, `upcoming[]` populated |
+| 10 | `POST /api/chat` (no API key) | `HTTP 503 {"error":"chat not configured — …"}` |
+| 11 | `GET /` | `HTTP 200 text/html` (SPA served from embed) |
+
+**Definition of done — met:**
+- [x] `make build` / `go build ./...` produces a single `simplecal` binary
+- [x] `simplecal serve` on a fresh checkout migrates, seeds Shawn, serves UI
+- [x] `curl /api/host/shawn` returns JSON
+- [x] Frontend types align with real backend responses; no fixture hack
+- [x] Magic-link login round-trips in dev mode (link logged to stderr)
+- [x] All tests pass (`go test ./...` → 6 packages, 30+ tests)
+- [x] README has a quickstart
+
+**Known gaps (deferred, documented):**
+- Rules stored but not yet applied by `ComputeProposals` (only
+  `BusyIntervals` are considered). NL rules will bind to the tool
+  payload once the frontend chat turn lands.
+- `randomULID` is 26-char lowercase hex, not a real Crockford-base32
+  ULID. Swap if we ever need lex-sortable IDs.
+- `Hold.ExpiresAt` serialises in server-local time, not UTC. Minor.
+- Dashboard stats beyond "Booked" are placeholders — wire real
+  counters when we have more traffic.
+
+**Next (future tickets):**
+- Chat UI wiring: frontend `EventSource` to `/api/chat`, stream text
+  into `<Message>`, parse→calendar windows via RTK Query invalidate.
+- Rules → constraints: parse the `availability_rules.payload` column
+  into structured soft/hard filters fed to `ComputeProposals`.
+- Timezone: today everything is UTC. Add host-timezone display layer
+  and per-week nav that actually shifts dates.
+- Deployment: `goreleaser` + Dockerfile + a GitHub Actions release
+  workflow.

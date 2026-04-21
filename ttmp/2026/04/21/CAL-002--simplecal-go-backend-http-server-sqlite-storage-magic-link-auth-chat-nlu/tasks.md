@@ -28,6 +28,6 @@
 - [x] Phase H · /api/dashboard handler behind RequireOwner
 - [x] Phase I · pkg/chat Anthropic client + parse_availability tool
 - [x] Phase I · POST /api/chat SSE streaming handler
-- [ ] Phase J · Remove frontend transformErrorResponse fixtures; real end-to-end smoke
-- [ ] Phase J · README quickstart
-- [ ] Keep diary up to date after each phase commit
+- [x] Phase J · Remove frontend transformErrorResponse fixtures; real end-to-end smoke
+- [x] Phase J · README quickstart
+- [x] Keep diary up to date after each phase commit
