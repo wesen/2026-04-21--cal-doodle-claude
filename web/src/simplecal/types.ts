@@ -10,6 +10,8 @@ export interface ProposalSlot {
   selected?: boolean;
   ghost?: boolean;
   dashed?: boolean;
+  startUtc?: string; // RFC3339 — present on live proposals from /api/availability
+  endUtc?: string;
 }
 
 export interface CalendarDay {

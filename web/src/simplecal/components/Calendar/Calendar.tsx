@@ -10,6 +10,7 @@ export interface CalendarProps {
   slots?: ProposalSlot[];
   todayIdx?: number | null;
   dim?: boolean;
+  onSlotClick?: (slot: ProposalSlot, index: number) => void;
 }
 
 const DEFAULT_DAYS: CalendarDay[] = [
@@ -33,6 +34,7 @@ export function Calendar({
   slots = [],
   todayIdx = 4,
   dim = false,
+  onSlotClick,
 }: CalendarProps) {
   const colW = (width - GUTTER) / days.length;
   const rowH = (height - HEADER) / hours.length;
@@ -130,12 +132,16 @@ export function Calendar({
           const label2 = s.label2 ?? (s.selected ? "selected" : "30m");
           const showLabel2 = s.label2 !== "";
 
+          const isClickable = !!onSlotClick && !s.ghost && !s.dashed;
           return (
             <div
               key={idx}
               data-part={PARTS.calSlot}
               {...dataAttrs}
-              style={{ left, top, width: w, height: h }}
+              onClick={isClickable ? () => onSlotClick!(s, idx) : undefined}
+              role={isClickable ? "button" : undefined}
+              tabIndex={isClickable ? 0 : undefined}
+              style={{ left, top, width: w, height: h, cursor: isClickable ? "pointer" : undefined }}
             >
               <span data-part={PARTS.calSlotLabel}>{s.label}</span>
               {showLabel2 && <span data-part={PARTS.calSlotLabel2}>{label2}</span>}

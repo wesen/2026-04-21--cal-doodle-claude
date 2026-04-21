@@ -1,21 +1,22 @@
-import { useState } from "react";
 import { EntryPage, ParsingPage, ProposalsPage, SlotPickedPage, DetailsPage, ConflictPage, RefinePage, ConfirmedPage, EmptyPage } from "../pages/booking";
+import { setStage, type BookingStage, useAppDispatch, useAppSelector } from "../store";
 
-const STAGES = [
+const STAGES: ReadonlyArray<{ key: BookingStage; label: string; Page: () => React.JSX.Element }> = [
   { key: "entry", label: "Entry", Page: EntryPage },
   { key: "parsing", label: "Parsing", Page: ParsingPage },
   { key: "proposals", label: "Proposals", Page: ProposalsPage },
-  { key: "picked", label: "Slot picked", Page: SlotPickedPage },
+  { key: "slotPicked", label: "Slot picked", Page: SlotPickedPage },
   { key: "details", label: "Details", Page: DetailsPage },
   { key: "conflict", label: "Conflict", Page: ConflictPage },
   { key: "refine", label: "Refine", Page: RefinePage },
   { key: "confirmed", label: "Confirmed", Page: ConfirmedPage },
   { key: "empty", label: "No availability", Page: EmptyPage },
-] as const;
+];
 
 export function BookingApp() {
-  const [stage, setStage] = useState<(typeof STAGES)[number]["key"]>("proposals");
-  const Current = STAGES.find((s) => s.key === stage)!.Page;
+  const stage = useAppSelector((s) => s.booking.stage);
+  const dispatch = useAppDispatch();
+  const Current = STAGES.find((s) => s.key === stage)?.Page ?? EntryPage;
   return (
     <>
       <div
@@ -40,7 +41,7 @@ export function BookingApp() {
         {STAGES.map((s) => (
           <button
             key={s.key}
-            onClick={() => setStage(s.key)}
+            onClick={() => dispatch(setStage(s.key))}
             style={{
               border: "none",
               background: stage === s.key ? "var(--color-ink)" : "transparent",

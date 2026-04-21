@@ -73,11 +73,13 @@ func (s *Service) ComputeProposals(ctx context.Context, q ProposalQuery) ([]Prop
 			hour := float64(w.startMin)/60 - float64(q.FirstHour)
 			label := formatClock(w.startMin)
 			out = append(out, Proposal{
-				Day:   d.DayOfWeek,
-				Hour:  hour,
-				Mins:  q.DurationMins,
-				Label: label,
-				Tone:  q.Tone,
+				Day:      d.DayOfWeek,
+				Hour:     hour,
+				Mins:     q.DurationMins,
+				Label:    label,
+				Tone:     q.Tone,
+				StartUtc: start.UTC().Format(time.RFC3339),
+				EndUtc:   end.UTC().Format(time.RFC3339),
 			})
 		}
 	}

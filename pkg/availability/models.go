@@ -30,10 +30,13 @@ type Rule struct {
 
 // Proposal is a single bookable window. The JSON shape matches the
 // frontend's ProposalSlot exactly so the client can render without mapping.
+// StartUtc/EndUtc are RFC3339 strings the frontend hands back to /api/bookings/hold.
 type Proposal struct {
-	Day   int    `json:"day"`   // 0..6, Monday-indexed
-	Hour  float64 `json:"hour"` // hours offset from the calendar's first row (9 AM)
-	Mins  int    `json:"mins"`
-	Label string `json:"label"`
-	Tone  string `json:"tone,omitempty"`
+	Day      int     `json:"day"`  // 0..6, Monday-indexed
+	Hour     float64 `json:"hour"` // hours offset from the calendar's first row (9 AM)
+	Mins     int     `json:"mins"`
+	Label    string  `json:"label"`
+	Tone     string  `json:"tone,omitempty"`
+	StartUtc string  `json:"startUtc"`
+	EndUtc   string  `json:"endUtc"`
 }

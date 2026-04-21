@@ -11,10 +11,11 @@ import {
   Calendar,
   Eyebrow,
 } from "../../components";
-import { useAppSelector } from "../../store";
+import { useAppDispatch, useAppSelector, selectSlot } from "../../store";
 import { useGetProposalsQuery } from "../../store/api";
 
 export function ProposalsPage() {
+  const dispatch = useAppDispatch();
   const hostSlug = useAppSelector((s) => s.booking.hostSlug);
   const week = useAppSelector((s) => s.booking.week);
   const durationMins = useAppSelector((s) => s.booking.durationMins);
@@ -74,7 +75,13 @@ export function ProposalsPage() {
               trail={error ? String(error) : `host=${hostSlug} · week=${week} · dur=${durationMins}`}
             />
             <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-              <Calendar width={880} height={560} slots={slots ?? []} dim={isFetching} />
+              <Calendar
+                width={880}
+                height={560}
+                slots={slots ?? []}
+                dim={isFetching}
+                onSlotClick={(slot) => dispatch(selectSlot(slot))}
+              />
             </div>
           </>
         }
