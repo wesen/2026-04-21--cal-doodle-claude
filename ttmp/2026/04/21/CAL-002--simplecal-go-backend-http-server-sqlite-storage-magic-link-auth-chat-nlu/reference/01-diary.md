@@ -205,3 +205,81 @@ Phase E: availability. Store weekly hours + NL rules, write a
 `ComputeProposals(host, week, constraints)` that turns the schedule
 into `[]Slot` matching the frontend's `ProposalSlot` shape. This is
 the trickiest bit — slot math plus rule evaluation.
+
+## Phase E · Availability, rules, ComputeProposals
+
+**What shipped**
+
+- `pkg/availability/{models,repo,service}.go` + tests (5/5).
+- `pkg/server/handlers_availability.go` — GET proposals/hours/rules,
+  POST/DELETE rules. `parseWeek("YYYY-Www")` implements ISO 8601
+  week → Monday UTC manually (Go's `time.Parse` has no week token).
+- 80 proposals/week for Shawn (Mon-Fri × 16 half-hour starts), default
+  hours 9 AM–6 PM, duration 30 min.
+
+**Gotcha**: `time.Parse("2006-W01", "2026-W17")` silently succeeds without
+parsing the week number. Rolled ISO 8601 math manually using "week 1
+contains Jan 4" → walk back to Monday.
+
+## Phase F · Bookings with holds + conflict detection
+
+**What shipped**
+
+- `pkg/bookings/models.go` — `Hold` (with `ExpiresAt`), `Booking`.
+- `pkg/bookings/service.go`:
+  - `Hold(host, eventType, start, durMins)` — 10-minute reservation,
+    returns `ErrConflict` if any booking or active hold overlaps.
+  - `Confirm(holdID, name, email, notes)` — transactional: marks hold
+    consumed + inserts booking. Returns `ErrHoldMissing` /
+    `ErrHoldExpired` / `ErrAlreadyUsed`.
+  - `Cancel(bookingID)` — soft delete via `cancelled_at`.
+  - `Upcoming(hostID, limit)` — forward-looking, cancelled excluded.
+  - `BusyIntervals(hostID, start, end)` — returns `[][2]time.Time` for
+    every booking plus every non-consumed, non-expired hold. Wired
+    into `ComputeProposals` so availability updates live.
+  - `WithNow(func)` — injectable clock for tests.
+  - `randomULID()` — ULID-ish primary keys without a new dep.
+- `pkg/bookings/service_test.go` — 9 tests: hold+confirm happy path,
+  hold-conflict, hold-re-hold-after-expiry, confirm-expired-hold,
+  confirm-unknown-hold, double-confirm (`ErrAlreadyUsed`),
+  confirmed-booking-blocks-future-holds, `BusyIntervals` includes
+  confirmed bookings, `Upcoming` returns 3 bookings sorted ascending.
+- `pkg/server/handlers_bookings.go` — 3 endpoints:
+  - `POST /api/bookings/hold` → 201 with hold, 409 on conflict.
+  - `POST /api/bookings/confirm` → 201 with booking; 404 / 410 / 409
+    for missing / expired / already-used holds.
+  - `DELETE /api/bookings/{id}` → 204.
+- `pkg/server/handlers_availability.go` — now queries
+  `bookingSvc.BusyIntervals` and passes the intervals to
+  `ComputeProposals`, so proposals automatically skip booked slots.
+
+**What I noticed**
+
+- Had to add the `Busy:` parameter to the availability handler *after*
+  Phase E — initial smoke test of Phase F looked like it was working
+  (because my query used `hour=8.0 = 5 PM` which doesn't exist in
+  Shawn's hours anyway). Caught it with a second smoke test using
+  a genuinely-bookable `4:30 PM` slot: `total` dropped 80 → 79 and
+  `fri 4:30 slots` dropped to 0 as expected.
+- `Hold.ExpiresAt` serializes in the server's local time (not UTC)
+  because I used `time.Now()` rather than `time.Now().UTC()` — minor;
+  fix on a follow-up. The JSON still round-trips correctly.
+- `randomULID` here is 26 lowercase hex chars (6-byte ms timestamp +
+  10-byte entropy). Not a true Crockford-base32 ULID; if we ever need
+  sortable lex ordering we'll swap to the real thing.
+
+**Verified**
+
+- `go test ./...` → all 5 packages pass (including `pkg/bookings` 9/9)
+- End-to-end smoke:
+  1. `/api/availability?...dur=30` → 80 proposals
+  2. `POST /api/bookings/hold` with Fri 4:30 PM → `201` + hold
+  3. Second hold on same slot → `409 {"error":"slot unavailable"}`
+  4. `POST /api/bookings/confirm` → `201` + booking, startUtc matches
+  5. `/api/availability?...dur=30` → `79 total, fri_4:30_slots=0`
+
+**Next**
+
+Phase G: magic-link auth. Mint token, email it (dev = log to stderr),
+verify round-trip, signed session cookie, `RequireOwner` middleware
+guarding `/api/dashboard` and owner-admin routes.

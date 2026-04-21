@@ -20,9 +20,9 @@
 - [x] Phase E · pkg/availability models + repo
 - [x] Phase E · ComputeProposals service + test
 - [x] Phase E · /api/availability and /api/availability/{hours,rules} handlers
-- [ ] Phase F · pkg/bookings models + repo
-- [ ] Phase F · Hold + Confirm service with conflict detection + tests
-- [ ] Phase F · /api/bookings/{hold,confirm} handlers
+- [x] Phase F · pkg/bookings models + repo
+- [x] Phase F · Hold + Confirm service with conflict detection + tests
+- [x] Phase F · /api/bookings/{hold,confirm} handlers
 - [ ] Phase G · pkg/auth magic-link mint+verify + session cookie
 - [ ] Phase G · /api/auth/{magic-link,verify,me,logout} handlers + RequireOwner middleware
 - [ ] Phase H · /api/dashboard handler behind RequireOwner

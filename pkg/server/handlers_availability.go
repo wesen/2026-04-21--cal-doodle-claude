@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/go-go-golems/simplecal/pkg/availability"
+	"github.com/go-go-golems/simplecal/pkg/bookings"
 	"github.com/go-go-golems/simplecal/pkg/hosts"
 )
 
@@ -16,6 +17,7 @@ func registerAvailabilityRoutes(mux *http.ServeMux, opts ServerOptions) {
 	hostRepo := hosts.NewRepo(opts.DB.DB)
 	repo := availability.NewRepo(opts.DB.DB)
 	svc := availability.NewService(repo)
+	bookingSvc := bookings.NewService(opts.DB.DB)
 
 	// GET /api/availability?host=slug&week=YYYY-Www&dur=30
 	// Returns proposals for the given week.
@@ -49,10 +51,22 @@ func registerAvailabilityRoutes(mux *http.ServeMux, opts ServerOptions) {
 			}
 		}
 
+		weekEnd := weekStart.AddDate(0, 0, 7)
+		busyIntervals, err := bookingSvc.BusyIntervals(r.Context(), h.ID, weekStart, weekEnd)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		busy := make([]availability.BusyInterval, len(busyIntervals))
+		for i, iv := range busyIntervals {
+			busy[i] = availability.BusyInterval{Start: iv[0], End: iv[1]}
+		}
+
 		props, err := svc.ComputeProposals(r.Context(), availability.ProposalQuery{
 			HostID:       h.ID,
 			WeekStart:    weekStart,
 			DurationMins: dur,
+			Busy:         busy,
 		})
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})

@@ -17,6 +17,7 @@ func newMux(opts ServerOptions) (http.Handler, error) {
 	if opts.DB != nil {
 		registerPublicRoutes(mux, opts)
 		registerAvailabilityRoutes(mux, opts)
+		registerBookingRoutes(mux, opts)
 	}
 
 	// SPA fallback (index.html + assets + dev proxy). Registered last so
