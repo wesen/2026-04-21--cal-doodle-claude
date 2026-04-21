@@ -15,8 +15,16 @@ Owners: []
 RelatedFiles:
     - Path: pkg/availability/models.go
       Note: Proposal startUtc/endUtc (commit af24be3)
+    - Path: web/src/simplecal/auth/AuthGate.tsx
+      Note: B3 AuthGate (commit b0e98c1)
     - Path: web/src/simplecal/components/Calendar/Calendar.tsx
       Note: onSlotClick handler (commit af24be3)
+    - Path: web/src/simplecal/components/ChatInput.tsx
+      Note: D2 textarea + Enter (commit 2e69bcc)
+    - Path: web/src/simplecal/components/LiveChatCard.tsx
+      Note: D2 chat wrapper (commit 2e69bcc)
+    - Path: web/src/simplecal/pages/admin/DashboardPage.tsx
+      Note: C1 live dashboard (commit 76387dc)
     - Path: web/src/simplecal/pages/booking/ConfirmedPage.tsx
       Note: A6 localStorage persist (commit 035893e)
     - Path: web/src/simplecal/pages/booking/DetailsPage.tsx
@@ -25,14 +33,19 @@ RelatedFiles:
       Note: A2 live host + proposals (commit de998cd)
     - Path: web/src/simplecal/pages/booking/SlotPickedPage.tsx
       Note: A4 hold + countdown (commit af24be3)
+    - Path: web/src/simplecal/store/api/availabilityApi.ts
+      Note: C2 rewired to match Go JSON (commit 76387dc)
     - Path: web/src/simplecal/store/bookingSlice.ts
       Note: A1 state shape (commit 56412db)
+    - Path: web/src/simplecal/store/useChatStream.ts
+      Note: D1 SSE parsing hook (commit 2e69bcc)
 ExternalSources: []
 Summary: Phase-by-phase narrative of wiring the React simplecal frontend to the Go backend — state shape, per-page hook integration, hold countdowns, confirm form, chat streaming (pending), ending with an end-to-end smoke.
 LastUpdated: 2026-04-21T00:00:00Z
 WhatFor: review, handover to future sessions, bug triage after the fact
 WhenToUse: When picking up mid-CAL-003, when auditing what each commit did, or when wondering 'why did we touch X?'
 ---
+
 
 
 # Diary — CAL-003 frontend-backend wiring
@@ -341,6 +354,337 @@ echo "delta: $((BEFORE - AFTER))"   # expect 1
 | EmptyPage | ✅ | live count + week-jump |
 
 Next: Phase B — magic-link auth gate for admin.
+
+## Step 6: Phase B — Magic-link auth gate (B1–B5)
+
+Turned on the auth flow end-to-end. Backend already shipped in CAL-002
+Phase G; this phase just made the React side actually use it.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Commit (code):** b0e98c1 — "CAL-003 Phase B: Magic-link auth gate for admin (B1–B5)"
+
+### What I did
+- B1 — LoginPage: real email form, useRequestMagicLinkMutation, inline
+  banners on success (moss) and network failure (ochre).
+- B2 — SignupPage: same form + a v1 note explaining new-host
+  provisioning is deferred (for now the magic-link flow works for
+  existing hosts only).
+- B3 — New `simplecal/auth/AuthGate.tsx` component: on mount
+  dispatches `simplecalApi.util.invalidateTags(["Me"])` (covers B5
+  too), then calls `useMeQuery`. 401 → render <LoginPage />.
+- B4 — AdminApp now wraps in <AuthGate>. Top-right nav gets a Log out
+  button when meQ.data is present; dispatches `useLogoutMutation`
+  which invalidates the Me + Dashboard tags.
+- B5 — folded into B3 (the mount-time invalidate).
+- authApi: removed the dead `useVerifyMagicLinkMutation` (verify is a
+  GET redirect consumed by the browser), fixed Me response shape to
+  `{hostId: number}` to match the Go handler, added providesTags/
+  invalidatesTags for cache-busting.
+
+### Why
+The handover doc flagged admin auth as "not wired" and drew an arrow
+to this phase. Without it, the admin shell was a static fixture
+reachable by anyone.
+
+### What worked
+- Magic-link round-trip via curl: `POST /api/auth/magic-link` returns
+  200, the server logs the verify URL, `GET /api/auth/verify?token=...`
+  returns 303 + session cookie, `GET /api/auth/me` with cookie returns
+  `{"hostId":1}`.
+- AuthGate renders LoginPage on 401 without any redirect machinery —
+  the invalidateTags on mount means the first page load after verify
+  picks up the new cookie.
+
+### What didn't work
+- First drafted `authApi` with `AuthSession` interface returning
+  `{email, slug, expiresAt}` — that didn't match the backend's
+  `{hostId: number}` shape. Discovered when writing AuthGate; fixed
+  by trimming the `me` type.
+
+### What I learned
+- When a redirect lands the user on the app, RTK Query's caches are
+  still warm with the *previous* (401) result. Busting the `Me` tag
+  in a `useEffect` on the AuthGate's mount is the cleanest way to
+  trigger a refetch of the new authenticated state. No need for a
+  manual reload or storage event listener.
+- `useRequestMagicLinkMutation` returns 200 even for unknown emails
+  (by design — don't leak existence). The UI should say "if the
+  address exists, we sent a link" rather than "link sent to X".
+
+### What was tricky to build
+- The Chip component's `dismissible` prop only rendered a plain "×"
+  div with no handler. Had to add `onDismiss` + role/tabIndex.
+- RTK Query's cookie passing: `fetchBaseQuery({ credentials:
+  "same-origin" })` in base.ts was already set, so this just worked.
+
+### What warrants a second pair of eyes
+- The AuthGate invalidate effect runs on every mount of AdminApp,
+  including stage switches between admin sections. In practice the
+  cache will just hit after the first refetch, but it's wasted work.
+  Could be gated on a "did we just land from /admin" signal in future.
+
+### What should be done in the future
+- Real signup + host provisioning (create the host row on first
+  magic-link verify).
+- OAuth buttons (Google/Apple) are still fixtures.
+- A visible "logged in as X" affordance beyond just the Log out button.
+
+### Code review instructions
+- Start at `simplecal/auth/AuthGate.tsx` — the core gating logic.
+- Start at `apps/AdminApp.tsx` — composition + logout wiring.
+- Validate: clear cookies, visit `/admin` → see LoginPage. Submit
+  email → see "link sent" banner. Check server log for the link,
+  curl it, then reload `/admin` → see the dashboard shell.
+
+### Technical details
+The cookie check for curl-based smoke:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/api/auth/me   # 401
+curl -s -X POST http://127.0.0.1:8080/api/auth/magic-link \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"shawn@goodco.xyz"}'                                          # {"ok":true}
+TOKEN=$(tmux capture-pane -t simplecal:0.0 -p -S -200 | grep "would be emailed" | tail -1 | sed 's/.*token=//')
+curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\n" \
+  "http://127.0.0.1:8080/api/auth/verify?token=$TOKEN" -c /tmp/c
+curl -s -b /tmp/c http://127.0.0.1:8080/api/auth/me                          # {"hostId":1}
+```
+
+## Step 7: Phase C — Admin screens live (C1–C4)
+
+Dashboard, availability, and event types all pull live backend data.
+Integrations and Settings tagged as "preview only — backend endpoints
+deferred".
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Commit (code):** 76387dc — "CAL-003 Phase C: Admin dashboard + availability + event types live (C1–C4)"
+
+### What I did
+- C1 — DashboardPage reads `useGetDashboardQuery()`, renders skeletons
+  during load, shows a "session expired" card on 401, replaces the
+  static UPCOMING/ACTIVITY lists with the backend's `stats[]` +
+  `upcoming[]` (both shapes already matched; no server change). The
+  "Bot activity" panel becomes a v1 placeholder since telemetry isn't
+  wired on the backend.
+- C2 — AvailabilityPage: rewrote `availabilityApi` to match the real
+  Go shapes (host slug as query param, `{startMin, endMin}` instead
+  of string times, integer rule IDs). Chip gained `onDismiss` so the
+  × now fires `useRemoveRuleMutation`. Text input submits via
+  `useAddRuleMutation` and clears on success. Weekly hours stays
+  read-only — editing schedule is deferred.
+- C3 — EventTypesPage: new `useGetEventTypesQuery` in bookingApi, live
+  rendering of event types from the DB. CRUD buttons disabled pending
+  backend endpoints.
+- C4 — Integrations and Settings: one-liner "preview only — wiring
+  deferred" banner, fixtures left in place as design references.
+
+### Why
+Admin was the last major surface still rendering fixtures. This phase
+closes the loop: every admin screen either renders live or declares
+"deferred" so there's no ambiguity about what's real.
+
+### What worked
+- The backend's existing JSON shapes mostly matched what the frontend
+  expected — only availability + event-types needed a small rewire.
+- `providesTags: [{type: "Availability", id: "${slug}:rules"}]` with
+  matching `invalidatesTags` on mutations means the rule list refetches
+  automatically after add/remove, no manual polling.
+
+### What didn't work
+- The `availabilityApi` as originally shipped in CAL-001 used string
+  "09:00" times and string rule IDs — neither matched the Go backend's
+  actual JSON. Had to rewrite from scratch to match reality.
+
+### What I learned
+- When a backend API returns fields with different types than the
+  frontend expects, prefer rewriting the client types to match the
+  backend (the backend is the source of truth) rather than adding a
+  transform layer on the client.
+- RTK Query's tag IDs can be composite strings — `${slug}:rules`
+  cleanly scopes invalidations per-host without a separate tag type.
+
+### What was tricky to build
+- The Chip dismiss wiring: the existing `dismissible` prop was
+  originally a pure visual marker. Making it functional meant adding
+  optional `onDismiss` and distinguishing "show ×" from "wire up ×".
+
+### What warrants a second pair of eyes
+- Dashboard's "Booked" stat showed 0 after a successful smoke booking.
+  Likely timezone math in `pkg/server/handlers_owner.go` — the
+  backend uses `time.Now()` local time to compute weekStart, which
+  may place a Monday 9am UTC booking outside the week window if the
+  local clock is a few hours offset. Filed as a future fix in the
+  ticket's open list; out of scope for CAL-003.
+
+### What should be done in the future
+- Make weekly hours editable (new backend endpoints).
+- Event type CRUD (POST/PATCH/DELETE on `/api/event-types`).
+- Real integrations + settings endpoints.
+
+### Code review instructions
+- Start at `store/api/availabilityApi.ts` — fully rewritten to match
+  Go JSON.
+- Start at `pages/admin/AvailabilityPage.tsx` — rule CRUD.
+- Validate: `curl -s 'http://localhost:8080/api/availability/rules?host=shawn' | jq`
+  and confirm integer IDs; dismiss a chip in the browser, refetch,
+  confirm the rule is gone.
+
+## Step 8: Phase D — Chat streaming with parse_availability (D1–D4, D5 partial)
+
+The biggest commit in CAL-003. Hand-rolled SSE parsing in
+`useChatStream`, a new `ChatInput` component with real textarea +
+Enter-to-send, and a `LiveChatCard` wrapper that every booking page
+now uses. ProposalsPage ghosts non-matching slots when Claude parses
+availability windows from the user's chat.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Commit (code):** 2e69bcc — "CAL-003 Phase D: Live chat streaming with parse_availability (D1–D4)"
+
+### What I did
+- D1 — `store/useChatStream.ts`: fetch + `response.body.getReader()` +
+  TextDecoder streaming parser. Splits on `\n\n`, extracts the `data:`
+  line, JSON-decodes it, dispatches slice actions. Tracks `status:
+  idle | streaming | error | disabled` + `error: string | null`.
+  Handles cancellation via AbortController.
+- D2 — `components/ChatInput.tsx`: real <textarea> with auto-resize,
+  Enter-to-send, Shift+Enter for newline, cmd/ctrl+Enter also sends.
+  `components/LiveChatCard.tsx`: wraps ChatCard with slice-backed
+  messages, chat draft binding, 503 handling, parsed-window summary.
+  Every booking page (Entry, Proposals, SlotPicked, Refine, Empty)
+  swaps its static ChatCard for LiveChatCard.
+- D3 — ProposalsPage reads `booking.chatParsed.windows` and applies
+  the tone to slots falling inside any window; non-matching slots go
+  ghost. The Summary pill shows "N match your filter" once windows
+  are present.
+- D4 — LiveChatCard's input is disabled when `useChatStream.status`
+  is "disabled" (503), with a tooltip pointing at
+  SIMPLECAL_ANTHROPIC_API_KEY. An ochre eyebrow inline explains the
+  state so the user doesn't just see a dead input.
+- D5 — Kept as partial: the AvailabilityPage already has direct rule
+  CRUD via `useAddRuleMutation`. Chat-driven rule parsing would
+  benefit from the rule schema storing structured windows, which
+  isn't in the backend today.
+
+### Why
+Chat is the app's most visible feature. Before this phase it was a
+carousel of fixtures; now it's end-to-end streaming.
+
+### What worked
+- The SSE frame parser is ~25 lines. `event: <type>\ndata: <json>\n\n`
+  is trivial to split on; I just ignored the `event:` line since the
+  `type` field is also in the JSON body.
+- `useChatStream.send(text)` dispatches 4 slice actions in order:
+  chatAppendUser → chatStartAssistant (streaming=true) →
+  chatAppendAssistantDelta (per text chunk) → chatFinishAssistant.
+  The UI re-renders incrementally as deltas arrive.
+- AbortController integration: if the user navigates away mid-stream,
+  the fetch cancels cleanly and the finalize path is skipped.
+
+### What didn't work
+- Initial attempt used `EventSource`. EventSource can't POST a JSON
+  body (only GET + URL params), so I switched to fetch + getReader.
+  This is also what the plan recommended.
+- First draft of ChatInput used `Input` (the static fake-caret
+  component) with a hacked onClick. Didn't work — too much structural
+  CSS tied to the fake-caret shape. Made a fresh ChatInput that uses
+  the same `data-part` values for the shell but renders a real
+  textarea inside.
+
+### What I learned
+- When building a chat input over the existing Input structural CSS,
+  use the same `data-part="input"` root but swap the child from a div
+  to a textarea. The CSS rules on `[data-part="input"]` cover padding
+  and border; the child just needs `border: none; outline: none;
+  background: transparent` to inherit the shell's look.
+- Streaming fetch + React state: accumulating text deltas via a
+  dedicated `chatAppendAssistantDelta` reducer means each delta is a
+  tiny 1-field update. The assistant message always lives at
+  `messages[messages.length - 1]`; the reducer just mutates `.text`.
+- The `status` state machine (idle/streaming/error/disabled) maps 1:1
+  to UI affordances: idle = normal input, streaming = disabled input,
+  error = inline banner, disabled = tooltip-explained input.
+
+### What was tricky to build
+- Parsing partial SSE frames across reader ticks. The buffer has to
+  stay around between reads because `\n\n` can land mid-tick. Loop
+  structure: `while (indexOf("\n\n")) { process & trim }` after each
+  reader chunk.
+- Distinguishing "first mount with empty state" from "after chatClear"
+  in LiveChatCard's empty-hint display. Today both render the same
+  message; could diverge if we want a more helpful reset hint.
+- Ensuring the disabled (503) path still writes *something* to the
+  message list so the user sees their question didn't just vanish.
+  Solution: append a synthetic assistant message `(chat disabled — set
+  SIMPLECAL_ANTHROPIC_API_KEY)`.
+
+### What warrants a second pair of eyes
+- The Chat input's `onKeyDown` branches for Enter vs Shift+Enter vs
+  ⌘/⌃+Enter. Edge case: IME composition (non-Latin input) — Enter
+  during composition would normally be swallowed by the browser, but
+  the check I have doesn't use `e.isComposing`. May need to add that
+  for Japanese/Korean/Chinese input.
+- Race: if a user clicks Send twice quickly before the first request
+  aborts, two streams start and both append deltas to the same
+  message. The `cancel()` in `send()` should stop this but the timing
+  is tight.
+
+### What should be done in the future
+- IME composition safety in `ChatInput.onKeyDown`.
+- Chat-driven rule creation in AvailabilityPage (D5 full version).
+- Render structured parse details (days/times) inside the message
+  bubble, not just the window-count eyebrow.
+- Stop-button for long streams.
+
+### Code review instructions
+- Start at `store/useChatStream.ts` — the hook + SSE parser.
+- Start at `components/LiveChatCard.tsx` — the wrapper that every
+  booking page uses.
+- Start at `pages/booking/ProposalsPage.tsx` — parse-to-calendar
+  overlay.
+- Validate: set `SIMPLECAL_ANTHROPIC_API_KEY` (or leave it unset to
+  test 503), open the booking page, type "fridays after 5", watch the
+  assistant reply stream in and the calendar re-tone.
+
+### Technical details
+
+Payload shape sent to `/api/chat` (mirrors `chat.Request` in Go):
+
+```json
+{
+  "hostSlug": "shawn",
+  "durationMins": 30,
+  "history": [{"role":"user","text":"…"}, {"role":"assistant","text":"…"}],
+  "message": "fridays after 5"
+}
+```
+
+SSE frame parser excerpt:
+
+```ts
+while (true) {
+  const sepIdx = buffer.indexOf("\n\n");
+  if (sepIdx === -1) break;
+  const frame = buffer.slice(0, sepIdx);
+  buffer = buffer.slice(sepIdx + 2);
+  const dataStr = frame.split("\n")
+    .filter(l => l.startsWith("data:"))
+    .map(l => l.slice(5).trimStart())
+    .join("");
+  const ev = JSON.parse(dataStr) as StreamEvent;
+  dispatch(...);
+}
+```
+
+Next: Phase E — mobile screens mirror desktop wiring.
 
 ## Related
 

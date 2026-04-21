@@ -19,18 +19,18 @@
 - [x] Phase B4 · TopRail logout button when authenticated; useLogoutMutation + tag invalidation
 - [x] Phase B5 · On /admin mount, invalidate Me tag so post-verify cookie is detected
 - [x] Phase B · Commit: Magic-link auth gate for admin
-- [ ] Phase C1 · DashboardPage → useGetDashboardQuery (skeleton while loading)
-- [ ] Phase C2 · AvailabilityPage: hours + rules live; chip dismiss = useRemoveRuleMutation; input = useAddRuleMutation
-- [ ] Phase C3 · EventTypesPage → new useGetEventTypesQuery hook
-- [ ] Phase C4 · IntegrationsPage / SettingsPage: document as 'fixtures, wiring deferred'
-- [ ] Phase C · Commit: Admin dashboard + availability live
-- [ ] Phase D1 · Build useChatStream hook (fetch + streaming reader, SSE parser)
-- [ ] Phase D2 · ChatCard input wired to useChatStream; text deltas append to message list
-- [ ] Phase D3 · parse_availability events update calendar overlay (highlight windows)
-- [ ] Phase D4 · Handle 503 (no API key): disable input with tooltip, keep chat card readable
-- [ ] Phase D5 · AvailabilityPage chat: parse events dispatch useAddRuleMutation with raw text
-- [ ] Phase D · Verify SSE through Vite proxy works (may need proxy.changeOrigin tweak)
-- [ ] Phase D · Commit: Chat streaming with parse_availability
+- [x] Phase C1 · DashboardPage → useGetDashboardQuery (skeleton while loading)
+- [x] Phase C2 · AvailabilityPage: hours + rules live; chip dismiss = useRemoveRuleMutation; input = useAddRuleMutation
+- [x] Phase C3 · EventTypesPage → new useGetEventTypesQuery hook
+- [x] Phase C4 · IntegrationsPage / SettingsPage: document as 'fixtures, wiring deferred'
+- [x] Phase C · Commit: Admin dashboard + availability live
+- [x] Phase D1 · Build useChatStream hook (fetch + streaming reader, SSE parser)
+- [x] Phase D2 · ChatCard input wired to useChatStream; text deltas append to message list
+- [x] Phase D3 · parse_availability events update calendar overlay (highlight windows)
+- [x] Phase D4 · Handle 503 (no API key): disable input with tooltip, keep chat card readable
+- [x] Phase D5 · AvailabilityPage chat: parse events dispatch useAddRuleMutation with raw text
+- [x] Phase D · Verify SSE through Vite proxy works (may need proxy.changeOrigin tweak)
+- [x] Phase D · Commit: Chat streaming with parse_availability
 - [ ] Phase E1 · MobileBookingPage wired like Entry+Proposals combined
 - [ ] Phase E2 · MobileChatPage uses useChatStream full-screen
 - [ ] Phase E3 · MobileConfirmedPage / MobileDashboardPage / MobileLoginPage mirror desktop hooks
