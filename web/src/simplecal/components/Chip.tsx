@@ -7,9 +7,10 @@ interface ChipProps {
   dismissible?: boolean;
   density?: "default" | "sm";
   children: React.ReactNode;
+  onDismiss?: () => void;
 }
 
-export function Chip({ tone, dismissible, density = "default", children }: ChipProps) {
+export function Chip({ tone, dismissible, density = "default", children, onDismiss }: ChipProps) {
   return (
     <div
       data-part={PARTS.chip}
@@ -17,7 +18,17 @@ export function Chip({ tone, dismissible, density = "default", children }: ChipP
     >
       {tone && <span data-part={PARTS.chipDot} data-tone={tone} />}
       {children}
-      {dismissible && <span data-part={PARTS.chipDismiss}>×</span>}
+      {dismissible && (
+        <span
+          data-part={PARTS.chipDismiss}
+          role={onDismiss ? "button" : undefined}
+          tabIndex={onDismiss ? 0 : undefined}
+          onClick={onDismiss}
+          style={onDismiss ? { cursor: "pointer" } : undefined}
+        >
+          ×
+        </span>
+      )}
     </div>
   );
 }

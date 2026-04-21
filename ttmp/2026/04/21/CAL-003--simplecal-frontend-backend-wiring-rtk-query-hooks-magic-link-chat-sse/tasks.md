@@ -13,12 +13,12 @@
 - [x] Phase A7 · RefinePage / EmptyPage loading + empty states from live query
 - [x] Phase A8 · Integration smoke: click through Entry→Proposals→Slot→Details→Confirmed end-to-end
 - [x] Phase A · Commit: Live booking flow
-- [ ] Phase B1 · LoginPage submit → useRequestMagicLinkMutation; inline 'check server log' confirmation
-- [ ] Phase B2 · SignupPage same wiring (v1: no distinction from login)
-- [ ] Phase B3 · <AuthGate> component using useMeQuery; wrap AdminApp
-- [ ] Phase B4 · TopRail logout button when authenticated; useLogoutMutation + tag invalidation
-- [ ] Phase B5 · On /admin mount, invalidate Me tag so post-verify cookie is detected
-- [ ] Phase B · Commit: Magic-link auth gate for admin
+- [x] Phase B1 · LoginPage submit → useRequestMagicLinkMutation; inline 'check server log' confirmation
+- [x] Phase B2 · SignupPage same wiring (v1: no distinction from login)
+- [x] Phase B3 · <AuthGate> component using useMeQuery; wrap AdminApp
+- [x] Phase B4 · TopRail logout button when authenticated; useLogoutMutation + tag invalidation
+- [x] Phase B5 · On /admin mount, invalidate Me tag so post-verify cookie is detected
+- [x] Phase B · Commit: Magic-link auth gate for admin
 - [ ] Phase C1 · DashboardPage → useGetDashboardQuery (skeleton while loading)
 - [ ] Phase C2 · AvailabilityPage: hours + rules live; chip dismiss = useRemoveRuleMutation; input = useAddRuleMutation
 - [ ] Phase C3 · EventTypesPage → new useGetEventTypesQuery hook

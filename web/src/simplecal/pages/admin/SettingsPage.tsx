@@ -53,7 +53,20 @@ export function SettingsPage() {
             minHeight: 0,
           }}
         >
-          <SectionHead eyebrow="Account" title="Settings" />
+          <SectionHead eyebrow="Account · preview only" title="Settings" />
+          <div
+            style={{
+              padding: "10px 12px",
+              border: "1px dashed var(--color-line)",
+              borderRadius: 6,
+              background: "var(--color-paper)",
+              fontSize: 12,
+              color: "var(--color-ink-3)",
+            }}
+          >
+            Settings wiring is deferred — no backend endpoints for profile
+            or notification preferences yet. Read-only preview.
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <Card>
               <Eyebrow>Profile</Eyebrow>

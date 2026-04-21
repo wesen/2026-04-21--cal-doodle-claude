@@ -59,7 +59,20 @@ export function IntegrationsPage() {
             minHeight: 0,
           }}
         >
-          <SectionHead eyebrow="Hooked in" title="Integrations" />
+          <SectionHead eyebrow="Hooked in · preview only" title="Integrations" />
+          <div
+            style={{
+              padding: "10px 12px",
+              border: "1px dashed var(--color-line)",
+              borderRadius: 6,
+              background: "var(--color-paper)",
+              fontSize: 12,
+              color: "var(--color-ink-3)",
+            }}
+          >
+            Integrations wiring is deferred — backend endpoints don't exist
+            yet. This page is a design preview showing the intended UX.
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14 }}>
             {APPS.map((a) => (
               <Card

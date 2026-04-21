@@ -7,25 +7,16 @@ import {
   Card,
   Eyebrow,
 } from "../../components";
+import { useAppSelector } from "../../store";
+import { useGetEventTypesQuery, useGetHostQuery } from "../../store/api";
 import type { Tone } from "../../types";
 
-type EventType = {
-  name: string;
-  dur: string;
-  url: string;
-  tone: Tone | "ink";
-  desc: string;
-  primary?: boolean;
-};
+function toneBar(tone: string): string {
+  if (tone === "ink" || !tone) return "var(--color-ink)";
+  return `var(--tone-${tone})`;
+}
 
-const TYPES: EventType[] = [
-  { name: "Quick chat", dur: "15 min", url: "cal.me/shawn/15", tone: "slate", desc: "Zoom · auto-confirm" },
-  { name: "Standard", dur: "30 min", url: "cal.me/shawn/30", tone: "ink", desc: "Zoom · auto-confirm", primary: true },
-  { name: "Deep dive", dur: "45 min", url: "cal.me/shawn/45", tone: "moss", desc: "Zoom · approval required" },
-  { name: "Coffee IRL", dur: "60 min", url: "cal.me/shawn/coffee", tone: "coral", desc: "In person · SF only" },
-];
-
-function Avatar() {
+function Avatar({ initial = "S" }: { initial?: string }) {
   return (
     <div
       style={{
@@ -40,14 +31,19 @@ function Avatar() {
         fontSize: 13,
       }}
     >
-      S
+      {initial}
     </div>
   );
 }
 
 export function EventTypesPage() {
+  const hostSlug = useAppSelector((s) => s.booking.hostSlug);
+  const hostQ = useGetHostQuery(hostSlug);
+  const typesQ = useGetEventTypesQuery(hostSlug);
+  const types = typesQ.data ?? [];
+
   return (
-    <Page rail={<TopRail trailing={<Avatar />} />}>
+    <Page rail={<TopRail trailing={<Avatar initial={hostQ.data?.initial ?? "S"} />} />}>
       <div style={{ flex: 1, display: "flex", gap: 20, padding: 20, minHeight: 0 }}>
         <SideNav active="Event types" />
         <div
@@ -62,14 +58,26 @@ export function EventTypesPage() {
           <SectionHead
             eyebrow="What can people book?"
             title="Event types"
-            right={<Button variant="primary">+ New type</Button>}
+            right={<Button variant="primary" disabled>+ New type</Button>}
           />
-          <div
-            style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}
-          >
-            {TYPES.map((t, i) => (
+
+          {typesQ.isLoading && (
+            <div style={{ color: "var(--color-ink-3)", fontSize: 13 }}>Loading…</div>
+          )}
+          {!typesQ.isLoading && types.length === 0 && (
+            <Card>
+              <Eyebrow tone="slate">No event types</Eyebrow>
+              <div style={{ marginTop: 8, fontSize: 13 }}>
+                None configured for this host. Seed the DB migration or add via
+                a future admin flow.
+              </div>
+            </Card>
+          )}
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
+            {types.map((t) => (
               <Card
-                key={i}
+                key={t.slug}
                 style={{ display: "flex", flexDirection: "column", gap: 10 }}
               >
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
@@ -78,10 +86,7 @@ export function EventTypesPage() {
                       width: 6,
                       borderRadius: 3,
                       alignSelf: "stretch",
-                      background:
-                        t.tone === "ink"
-                          ? "var(--color-ink)"
-                          : `var(--tone-${t.tone})`,
+                      background: toneBar((t.tone || "ink") as Tone | "ink"),
                       minHeight: 50,
                     }}
                   />
@@ -104,7 +109,7 @@ export function EventTypesPage() {
                         fontFamily: "var(--font-mono)",
                       }}
                     >
-                      {t.url}
+                      {hostSlug}/{t.slug}
                     </div>
                   </div>
                   <div
@@ -116,24 +121,18 @@ export function EventTypesPage() {
                       color: "var(--color-ink-2)",
                     }}
                   >
-                    {t.dur}
+                    {t.durationMins} min
                   </div>
                 </div>
-                <div
-                  style={{
-                    fontSize: 13,
-                    color: "var(--color-ink-2)",
-                    letterSpacing: "-0.1px",
-                  }}
-                >
-                  {t.desc}
+                <div style={{ fontSize: 13, color: "var(--color-ink-2)", letterSpacing: "-0.1px" }}>
+                  {t.description || t.location || "—"}
                 </div>
                 <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                  <Button size="sm">Edit</Button>
-                  <Button size="sm" variant="ghost">
+                  <Button size="sm" disabled>Edit</Button>
+                  <Button size="sm" variant="ghost" disabled>
                     Copy link
                   </Button>
-                  {t.primary && (
+                  {t.isDefault && (
                     <div
                       style={{
                         marginLeft: "auto",
@@ -170,7 +169,7 @@ export function EventTypesPage() {
                     fontSize: 22,
                     fontWeight: 400,
                     letterSpacing: "-0.5px",
-                    color: "var(--color-ink-2)",
+                    color: "var(--color-ink-3)",
                   }}
                 >
                   + Create
@@ -182,7 +181,8 @@ export function EventTypesPage() {
                     color: "var(--color-ink-3)",
                   }}
                 >
-                  e.g. "Office hours", "Podcast slot"
+                  CRUD for event types is deferred — backend endpoint exists
+                  but no POST/PATCH/DELETE yet.
                 </div>
               </div>
             </Card>

@@ -10,6 +10,16 @@ export interface HostProfile {
   email?: string;
 }
 
+export interface EventType {
+  slug: string;
+  name: string;
+  description: string;
+  durationMins: number;
+  tone: string;
+  location: string;
+  isDefault: boolean;
+}
+
 export interface ProposalsQuery {
   hostSlug: string;
   week: string;
@@ -52,6 +62,10 @@ export const bookingApi = simplecalApi.injectEndpoints({
       query: (slug) => ({ url: `host/${slug}` }),
       providesTags: (_r, _e, slug) => [{ type: "Host", id: slug }],
     }),
+    getEventTypes: build.query<EventType[], string>({
+      query: (hostSlug) => ({ url: "event-types", params: { host: hostSlug } }),
+      providesTags: (_r, _e, slug) => [{ type: "EventTypes", id: slug }],
+    }),
     getProposals: build.query<ProposalSlot[], ProposalsQuery>({
       query: ({ hostSlug, week, dur }) => ({
         url: "availability",
@@ -75,6 +89,7 @@ export const bookingApi = simplecalApi.injectEndpoints({
 
 export const {
   useGetHostQuery,
+  useGetEventTypesQuery,
   useGetProposalsQuery,
   useHoldSlotMutation,
   useConfirmBookingMutation,

@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Page,
   TopRail,
@@ -8,31 +7,10 @@ import {
   Card,
   Eyebrow,
 } from "../../components";
+import { useGetDashboardQuery } from "../../store/api";
 import type { Tone } from "../../types";
 
-const STATS: Array<[string, string, string, "ink" | Tone]> = [
-  ["Booked", "7", "meetings this week", "ink"],
-  ["Hours saved from chat", "2h 14m", "vs. back-and-forth", "moss"],
-  ["Response time", "4 min", "avg. reply from bot", "slate"],
-  ["Show rate", "96%", "last 30 days", "ochre"],
-];
-
-const UPCOMING: Array<[string, string, string, string, Tone | "ink"]> = [
-  ["Today", "2:00 PM", "Marta Reyes", "Quarterly design review", "moss"],
-  ["Today", "4:30 PM", "Lin Park", "Coffee", "ink"],
-  ["Tomorrow", "10:00 AM", "Dev Singh", "Onboarding chat", "ink"],
-  ["Thu Apr 24", "5:00 PM", "Marta Reyes", "Follow-up", "coral"],
-  ["Fri Apr 25", "11:00 AM", "Anya Volkov", "Intro call", "ink"],
-];
-
-const ACTIVITY: Array<[string, string, Tone | "ink-3"]> = [
-  ["14 conversations", "9 converted to bookings", "moss"],
-  ["3 rescheduled", "via guest magic link", "slate"],
-  ["1 waitlist hit", "notified guest of opening", "ochre"],
-  ["0 overbooked", "hold system holding up", "ink-3"],
-];
-
-function Avatar() {
+function Avatar({ initial = "S" }: { initial?: string }) {
   return (
     <div
       style={{
@@ -47,12 +25,46 @@ function Avatar() {
         fontSize: 13,
       }}
     >
-      S
+      {initial}
     </div>
   );
 }
 
+function StatSkeleton() {
+  return (
+    <Card>
+      <div
+        style={{
+          height: 10,
+          width: 80,
+          background: "var(--color-line-2)",
+          borderRadius: 4,
+        }}
+      />
+      <div
+        style={{
+          height: 30,
+          marginTop: 8,
+          background: "var(--color-line-2)",
+          borderRadius: 4,
+        }}
+      />
+    </Card>
+  );
+}
+
+function toneColor(tone: Tone | "ink"): string {
+  return tone === "ink" ? "var(--color-ink)" : `var(--tone-${tone})`;
+}
+
 export function DashboardPage() {
+  const dashQ = useGetDashboardQuery();
+  const stats = dashQ.data?.stats ?? [];
+  const upcoming = dashQ.data?.upcoming ?? [];
+  const loading = dashQ.isLoading;
+  const unauthorized =
+    dashQ.error && "status" in dashQ.error && dashQ.error.status === 401;
+
   return (
     <Page
       rail={
@@ -66,70 +78,57 @@ export function DashboardPage() {
         />
       }
     >
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          gap: 20,
-          padding: 20,
-          minHeight: 0,
-        }}
-      >
+      <div style={{ flex: 1, display: "flex", gap: 20, padding: 20, minHeight: 0 }}>
         <SideNav active="Dashboard" />
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-            minHeight: 0,
-          }}
-        >
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 20, minHeight: 0 }}>
           <SectionHead
             eyebrow="Overview"
             title="This week"
             right={<Button variant="primary">Share booking link →</Button>}
           />
+
+          {unauthorized && (
+            <Card>
+              <Eyebrow tone="ochre">Session expired</Eyebrow>
+              <div style={{ marginTop: 8, fontSize: 14 }}>
+                Please log in again.
+              </div>
+            </Card>
+          )}
+
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
-            {STATS.map(([label, val, sub, tone], i) => (
-              <Card key={i}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <div
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: "50%",
-                      background:
-                        tone === "ink"
-                          ? "var(--color-ink)"
-                          : `var(--tone-${tone})`,
-                    }}
-                  />
-                  <Eyebrow>{label}</Eyebrow>
-                </div>
-                <div
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: 30,
-                    fontWeight: 400,
-                    letterSpacing: "-0.8px",
-                    marginTop: 8,
-                    lineHeight: 1,
-                  }}
-                >
-                  {val}
-                </div>
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: "var(--color-ink-3)",
-                    marginTop: 4,
-                  }}
-                >
-                  {sub}
-                </div>
-              </Card>
-            ))}
+            {loading
+              ? Array.from({ length: 4 }).map((_, i) => <StatSkeleton key={i} />)
+              : stats.map((s, i) => (
+                  <Card key={i}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <div
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: "50%",
+                          background: toneColor(s.tone),
+                        }}
+                      />
+                      <Eyebrow>{s.label}</Eyebrow>
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: 30,
+                        fontWeight: 400,
+                        letterSpacing: "-0.8px",
+                        marginTop: 8,
+                        lineHeight: 1,
+                      }}
+                    >
+                      {s.value}
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--color-ink-3)", marginTop: 4 }}>
+                      {s.sub}
+                    </div>
+                  </Card>
+                ))}
           </div>
 
           <div
@@ -152,12 +151,29 @@ export function DashboardPage() {
                     marginTop: 2,
                   }}
                 >
-                  Next 5 meetings
+                  Next {upcoming.length || 5} meetings
                 </div>
               </div>
-              {UPCOMING.map(([day, time, name, title], i) => (
+              {loading && (
+                <div style={{ padding: "14px 24px", color: "var(--color-ink-3)", fontSize: 13 }}>
+                  Loading…
+                </div>
+              )}
+              {!loading && upcoming.length === 0 && (
                 <div
-                  key={i}
+                  style={{
+                    padding: "30px 24px",
+                    color: "var(--color-ink-3)",
+                    fontSize: 13,
+                    textAlign: "center",
+                  }}
+                >
+                  No meetings coming up.
+                </div>
+              )}
+              {upcoming.map((m, i) => (
+                <div
+                  key={m.id ?? i}
                   style={{
                     display: "grid",
                     gridTemplateColumns: "90px 70px 1fr auto",
@@ -167,7 +183,7 @@ export function DashboardPage() {
                     borderTop: "1px solid var(--color-line-2)",
                   }}
                 >
-                  <Eyebrow>{day}</Eyebrow>
+                  <Eyebrow>{m.day}</Eyebrow>
                   <div
                     style={{
                       fontFamily: "var(--font-mono)",
@@ -175,7 +191,7 @@ export function DashboardPage() {
                       color: "var(--color-ink-2)",
                     }}
                   >
-                    {time}
+                    {m.time}
                   </div>
                   <div>
                     <div
@@ -185,7 +201,7 @@ export function DashboardPage() {
                         letterSpacing: "-0.1px",
                       }}
                     >
-                      {title}
+                      {m.title}
                     </div>
                     <div
                       style={{
@@ -194,7 +210,7 @@ export function DashboardPage() {
                         marginTop: 2,
                       }}
                     >
-                      with {name}
+                      with {m.name}
                     </div>
                   </div>
                   <Button size="sm" variant="ghost">
@@ -217,51 +233,16 @@ export function DashboardPage() {
               </div>
               <div
                 style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
                   marginTop: 18,
+                  padding: "10px 12px",
+                  border: "1px dashed var(--color-line)",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  color: "var(--color-ink-3)",
                 }}
               >
-                {ACTIVITY.map(([a, b, tone], i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                    <div
-                      style={{
-                        width: 4,
-                        height: 4,
-                        borderRadius: "50%",
-                        background:
-                          tone === "ink-3"
-                            ? "var(--color-ink-3)"
-                            : `var(--tone-${tone})`,
-                        marginTop: 8,
-                      }}
-                    />
-                    <div>
-                      <div
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 500,
-                          letterSpacing: "-0.1px",
-                        }}
-                      >
-                        {a}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          color: "var(--color-ink-3)",
-                          marginTop: 2,
-                        }}
-                      >
-                        {b}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div style={{ marginTop: 24 }}>
-                <Button full>View activity log →</Button>
+                Bot activity metrics are v1 placeholders — swap in real
+                counters once chat telemetry lands.
               </div>
             </Card>
           </div>

@@ -2,35 +2,63 @@ import { simplecalApi } from "./base";
 import type { Tone } from "../../types";
 
 export interface WeeklyHoursDay {
-  day: number; // 0 Mon - 6 Sun
+  day: number;     // 0 Mon - 6 Sun (matches backend DayOfWeek)
   enabled: boolean;
-  start: string; // "09:00"
-  end: string;   // "17:00"
+  startMin: number; // minutes since midnight
+  endMin: number;
 }
 
 export interface AvailabilityRule {
-  id: string;
+  id: number;
   text: string;
   tone: Tone;
+  kind?: string;
 }
 
 export const availabilityApi = simplecalApi.injectEndpoints({
   endpoints: (build) => ({
-    getWeeklyHours: build.query<WeeklyHoursDay[], void>({
-      query: () => ({ url: "availability/hours" }),
-      providesTags: ["Availability"],
+    getWeeklyHours: build.query<WeeklyHoursDay[], string>({
+      query: (hostSlug) => ({
+        url: "availability/hours",
+        params: { host: hostSlug },
+      }),
+      providesTags: (_r, _e, slug) => [
+        { type: "Availability", id: `${slug}:hours` },
+      ],
     }),
-    getRules: build.query<AvailabilityRule[], void>({
-      query: () => ({ url: "availability/rules" }),
-      providesTags: ["Availability"],
+    getRules: build.query<AvailabilityRule[], string>({
+      query: (hostSlug) => ({
+        url: "availability/rules",
+        params: { host: hostSlug },
+      }),
+      providesTags: (_r, _e, slug) => [
+        { type: "Availability", id: `${slug}:rules` },
+      ],
     }),
-    addRule: build.mutation<AvailabilityRule, { text: string }>({
-      query: (body) => ({ url: "availability/rules", method: "POST", body }),
-      invalidatesTags: ["Availability"],
+    addRule: build.mutation<
+      AvailabilityRule,
+      { hostSlug: string; text: string; tone?: Tone; kind?: string }
+    >({
+      query: ({ hostSlug, text, tone, kind }) => ({
+        url: "availability/rules",
+        method: "POST",
+        params: { host: hostSlug },
+        body: { text, tone, kind },
+      }),
+      invalidatesTags: (_r, _e, { hostSlug }) => [
+        { type: "Availability", id: `${hostSlug}:rules` },
+        { type: "Proposals", id: `${hostSlug}:*` },
+      ],
     }),
-    removeRule: build.mutation<void, string>({
-      query: (id) => ({ url: `availability/rules/${id}`, method: "DELETE" }),
-      invalidatesTags: ["Availability"],
+    removeRule: build.mutation<void, { hostSlug: string; id: number }>({
+      query: ({ hostSlug, id }) => ({
+        url: `availability/rules/${id}`,
+        method: "DELETE",
+        params: { host: hostSlug },
+      }),
+      invalidatesTags: (_r, _e, { hostSlug }) => [
+        { type: "Availability", id: `${hostSlug}:rules` },
+      ],
     }),
   }),
   overrideExisting: false,
