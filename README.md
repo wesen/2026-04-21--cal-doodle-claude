@@ -125,9 +125,30 @@ data: {"type":"done","usage":{"inputTokens":420,"outputTokens":42}}
 
 If the key isn't set, the endpoint returns `503 {"error":"chat not configured — set SIMPLECAL_ANTHROPIC_API_KEY"}`.
 
+## Frontend wiring
+
+Every booking screen is wired to the backend through RTK Query hooks:
+
+| Page | Hook(s) | Notes |
+|---|---|---|
+| Entry | `useGetHostQuery`, `useGetProposalsQuery` | host blurb + live opening count |
+| Proposals | `useGetProposalsQuery` | clickable slots, chat parse overlays windows |
+| Slot picked | `useHoldSlotMutation` | 10-min countdown, 409 → conflict |
+| Details | `useConfirmBookingMutation` | 404/410/409 distinguished |
+| Confirmed | slice + localStorage | survives refresh |
+| Dashboard | `useGetDashboardQuery` | behind `<AuthGate>` |
+| Availability | `useGetWeeklyHoursQuery`, `useGetRulesQuery`, `useAddRuleMutation`, `useRemoveRuleMutation` | chip dismiss CRUDs rules |
+| Event types | `useGetEventTypesQuery` | read-only in v1 |
+| Login / Signup | `useRequestMagicLinkMutation` | inline confirmation |
+
+Chat streams through `useChatStream` (web/src/simplecal/store/useChatStream.ts) — a hand-rolled fetch-based SSE parser that dispatches slice actions (`chatAppendAssistantDelta`, `chatSetParsed`) as frames arrive. Drop in the `<LiveChatCard>` component to pick up streaming chat + 503 handling + parsed-window summary.
+
+Week navigation is slice-driven: `setWeek("2026-Www")` updates every page reading `state.booking.week`. `WeekHead` arrows shift ±1 week; "Today" resets to the current ISO week.
+
 ## Tickets
 
 - `ttmp/2026/04/21/CAL-001/` — frontend (Claude Design → React)
-- `ttmp/2026/04/21/CAL-002/` — Go backend (this doc)
+- `ttmp/2026/04/21/CAL-002/` — Go backend
+- `ttmp/2026/04/21/CAL-003/` — frontend ↔ backend wiring (this ticket)
 
-Use `docmgr list tickets` and `docmgr task list --ticket CAL-002` to explore.
+Use `docmgr list tickets` and `docmgr task list --ticket CAL-003` to explore.

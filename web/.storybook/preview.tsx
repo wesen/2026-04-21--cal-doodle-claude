@@ -1,5 +1,7 @@
 import type { Preview } from "@storybook/react";
 import React from "react";
+import { Provider } from "react-redux";
+import { createAppStore } from "../src/simplecal/store";
 import "../src/simplecal/styles/theme-default.css";
 import "../src/simplecal/styles/simplecal.css";
 
@@ -25,9 +27,11 @@ const preview: Preview = {
   },
   decorators: [
     (Story, ctx) => (
-      <div data-widget="simplecal" data-theme={ctx.globals.theme}>
-        <Story />
-      </div>
+      <Provider store={createAppStore()}>
+        <div data-widget="simplecal" data-theme={ctx.globals.theme}>
+          <Story />
+        </div>
+      </Provider>
     ),
   ],
 };

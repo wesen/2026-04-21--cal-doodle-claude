@@ -31,10 +31,10 @@
 - [x] Phase D5 · AvailabilityPage chat: parse events dispatch useAddRuleMutation with raw text
 - [x] Phase D · Verify SSE through Vite proxy works (may need proxy.changeOrigin tweak)
 - [x] Phase D · Commit: Chat streaming with parse_availability
-- [ ] Phase E1 · MobileBookingPage wired like Entry+Proposals combined
-- [ ] Phase E2 · MobileChatPage uses useChatStream full-screen
-- [ ] Phase E3 · MobileConfirmedPage / MobileDashboardPage / MobileLoginPage mirror desktop hooks
-- [ ] Phase E · Commit: Mobile screens wired
+- [x] Phase E1 · MobileBookingPage wired like Entry+Proposals combined
+- [x] Phase E2 · MobileChatPage uses useChatStream full-screen
+- [x] Phase E3 · MobileConfirmedPage / MobileDashboardPage / MobileLoginPage mirror desktop hooks
+- [x] Phase E · Commit: Mobile screens wired
 - [ ] Phase F1 · Extract <Skeleton> + <ErrorBanner> components for consistent loading states
 - [ ] Phase F2 · WeekHead arrow buttons dispatch setWeek; default to current ISO week
 - [ ] Phase F3 · Toast component for success/error (booking confirmed, hold expired, net error)
