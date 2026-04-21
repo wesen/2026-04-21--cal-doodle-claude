@@ -7,6 +7,7 @@ export const TAG_TYPES = [
   "Dashboard",
   "Host",
   "EventTypes",
+  "Me",
 ] as const;
 
 export type SimpleCalTagType = (typeof TAG_TYPES)[number];

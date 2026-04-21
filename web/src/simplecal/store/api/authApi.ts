@@ -1,9 +1,7 @@
 import { simplecalApi } from "./base";
 
-export interface AuthSession {
-  email: string;
-  slug: string;
-  expiresAt: string;
+export interface MeResponse {
+  hostId: number;
 }
 
 export const authApi = simplecalApi.injectEndpoints({
@@ -11,14 +9,13 @@ export const authApi = simplecalApi.injectEndpoints({
     requestMagicLink: build.mutation<{ ok: boolean }, { email: string }>({
       query: (body) => ({ url: "auth/magic-link", method: "POST", body }),
     }),
-    verifyMagicLink: build.mutation<AuthSession, { token: string }>({
-      query: (body) => ({ url: "auth/verify", method: "POST", body }),
-    }),
-    me: build.query<AuthSession, void>({
+    me: build.query<MeResponse, void>({
       query: () => ({ url: "auth/me" }),
+      providesTags: ["Me"],
     }),
     logout: build.mutation<{ ok: boolean }, void>({
       query: () => ({ url: "auth/logout", method: "POST" }),
+      invalidatesTags: ["Me", "Dashboard"],
     }),
   }),
   overrideExisting: false,
@@ -26,7 +23,6 @@ export const authApi = simplecalApi.injectEndpoints({
 
 export const {
   useRequestMagicLinkMutation,
-  useVerifyMagicLinkMutation,
   useMeQuery,
   useLogoutMutation,
 } = authApi;

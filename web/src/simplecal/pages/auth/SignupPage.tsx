@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Page,
   Stage,
@@ -7,8 +8,25 @@ import {
   Button,
   Field,
 } from "../../components";
+import { useRequestMagicLinkMutation } from "../../store/api";
 
 export function SignupPage() {
+  const [email, setEmail] = useState("");
+  const [slug, setSlug] = useState("");
+  const [requestLink, state] = useRequestMagicLinkMutation();
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim()) return;
+    try {
+      await requestLink({ email: email.trim() }).unwrap();
+    } catch {
+      // state.error rendered inline
+    }
+  }
+
+  const sent = state.isSuccess;
+
   return (
     <Page
       rail={
@@ -45,69 +63,70 @@ export function SignupPage() {
           >
             A booking page in two minutes.
           </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 24 }}>
-            <Button full style={{ padding: "10px 16px" }}>
-              <span style={{ fontWeight: 600, marginRight: 6 }}>G</span> Continue with Google
-            </Button>
-            <Button full style={{ padding: "10px 16px" }}>
-               Continue with Apple
-            </Button>
-          </div>
-
           <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              margin: "22px 0 16px",
-              color: "var(--color-ink-3)",
-            }}
-          >
-            <div style={{ flex: 1, height: 1, background: "var(--color-line)" }} />
-            <Eyebrow>or email</Eyebrow>
-            <div style={{ flex: 1, height: 1, background: "var(--color-line)" }} />
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <Field label="Email" value="shawn@goodco.xyz" mono />
-            <Field
-              label="Your booking URL"
-              value="cal.me/shawn"
-              mono
-              help={<span style={{ color: "var(--tone-moss)" }}>✓ available</span>}
-            />
-          </div>
-
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              marginTop: 18,
+              marginTop: 16,
+              padding: "10px 12px",
+              border: "1px dashed var(--color-line)",
+              borderRadius: 6,
+              background: "var(--color-paper)",
               fontSize: 12,
               color: "var(--color-ink-2)",
             }}
           >
+            v1 note: new-host provisioning isn't wired yet. For now the magic-link
+            flow works for existing hosts (e.g. <code>shawn@goodco.xyz</code>).
+          </div>
+          <form onSubmit={onSubmit} style={{ marginTop: 20 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <Field
+                label="Email"
+                type="email"
+                value={email}
+                onChange={setEmail}
+                placeholder="you@domain.com"
+                mono
+                required
+                disabled={state.isLoading || sent}
+              />
+              <Field
+                label="Your booking URL (preview only)"
+                value={slug}
+                onChange={setSlug}
+                placeholder="cal.me/your-handle"
+                mono
+                help={
+                  <span style={{ color: "var(--color-ink-3)" }}>
+                    Not wired in v1 — existing hosts only.
+                  </span>
+                }
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="primary"
+              full
+              size="lg"
+              style={{ marginTop: 22 }}
+              disabled={state.isLoading || !email.trim()}
+            >
+              {state.isLoading ? "Sending…" : sent ? "Link sent ✓" : "Send magic link →"}
+            </Button>
+          </form>
+          {sent && (
             <div
               style={{
-                width: 14,
-                height: 14,
-                border: "1px solid var(--color-ink)",
-                borderRadius: 3,
-                display: "grid",
-                placeItems: "center",
-                background: "var(--color-ink)",
+                marginTop: 14,
+                padding: "10px 12px",
+                border: "1px solid var(--tone-moss)",
+                borderRadius: 6,
+                background: "color-mix(in oklab, var(--tone-moss) 12%, var(--color-paper))",
+                fontSize: 12,
               }}
             >
-              <span style={{ color: "var(--color-card)", fontSize: 10 }}>✓</span>
+              If that address belongs to an existing host, a magic link has been sent.
             </div>
-            <span>Connect Google Calendar on next step</span>
-          </label>
-
-          <Button variant="primary" full size="lg" style={{ marginTop: 22 }}>
-            Create account →
-          </Button>
+          )}
           <div
             style={{
               marginTop: 14,
