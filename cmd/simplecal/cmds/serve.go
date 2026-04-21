@@ -2,18 +2,21 @@ package cmds
 
 import (
 	"context"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/go-go-golems/glazed/pkg/cli"
 	"github.com/go-go-golems/glazed/pkg/cmds"
 	"github.com/go-go-golems/glazed/pkg/cmds/fields"
 	"github.com/go-go-golems/glazed/pkg/cmds/schema"
 	"github.com/go-go-golems/glazed/pkg/cmds/values"
+	simpleconfig "github.com/go-go-golems/simplecal/pkg/config"
+	"github.com/go-go-golems/simplecal/pkg/server"
 	pkgerrors "github.com/pkg/errors"
-	"github.com/rs/zerolog/log"
 )
 
-// ServeCommand is a placeholder that will be fleshed out in Phase B.
-// For now it parses listen-host/listen-port and logs them.
+// ServeCommand exposes `simplecal serve` — boots the HTTP server.
 type ServeCommand struct {
 	*cmds.CommandDescription
 	version string
@@ -49,6 +52,11 @@ func NewServeCommand(version string) (*ServeCommand, error) {
 		return nil, pkgerrors.Wrap(err, "failed to create default section")
 	}
 
+	backendSection, err := simpleconfig.NewSection()
+	if err != nil {
+		return nil, pkgerrors.Wrap(err, "failed to create backend section")
+	}
+
 	commandSettingsSection, err := cli.NewCommandSettingsSection()
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "failed to create command settings section")
@@ -69,7 +77,7 @@ Examples:
   simplecal serve --listen-port 8099
   simplecal serve --frontend-dev-proxy-url http://127.0.0.1:5173
 `),
-		cmds.WithSections(defaultSection, commandSettingsSection),
+		cmds.WithSections(defaultSection, backendSection, commandSettingsSection),
 	)
 
 	return &ServeCommand{
@@ -84,10 +92,19 @@ func (c *ServeCommand) Run(ctx context.Context, parsedValues *values.Values) err
 		return pkgerrors.Wrap(err, "failed to decode serve settings")
 	}
 
-	log.Info().
-		Str("version", c.version).
-		Str("host", settings.ListenHost).
-		Int("port", settings.ListenPort).
-		Msg("serve stub — HTTP server wiring lands in Phase B")
-	return nil
+	backendSettings, err := simpleconfig.LoadSettingsFromParsedValues(parsedValues)
+	if err != nil {
+		return err
+	}
+
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	return server.Run(ctx, server.ServerOptions{
+		Host:            settings.ListenHost,
+		Port:            settings.ListenPort,
+		Version:         c.version,
+		BackendSettings: backendSettings,
+		StartedAt:       time.Now(),
+	})
 }

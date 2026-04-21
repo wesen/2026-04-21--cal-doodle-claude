@@ -3,8 +3,8 @@
 ## TODO
 
 
-- [ ] Phase A · go mod init, Makefile, golangci, lefthook, goreleaser, CI workflows
-- [ ] Phase A · cmd/simplecal/main.go cobra root with serve stub
+- [x] Phase A · go mod init, Makefile, golangci, lefthook, goreleaser, CI workflows
+- [x] Phase A · cmd/simplecal/main.go cobra root with serve stub
 - [ ] Phase B · pkg/config/backend.go Glazed backend settings section
 - [ ] Phase B · pkg/web/embed.go + pkg/server/embed.go SPA fallback
 - [ ] Phase B · pkg/server/http.go boot sequence and graceful shutdown

@@ -56,3 +56,58 @@ Summary: "Chronological narrative of building simplecal's Go backend, phase by p
 
 Phase B: flesh out the serve command with real HTTP boot, `/api/health`
 endpoint, SPA embed with a dev-proxy fallback, and graceful shutdown.
+
+## Phase B · HTTP server skeleton + SPA embed
+
+**What shipped**
+
+- `pkg/config/backend.go` — Glazed section with 6 fields: `database-url`
+  (defaults to `./var/simplecal.db`), `public-base-url`,
+  `frontend-dev-proxy-url`, `auto-migrate`, `session-secret`,
+  `anthropic-api-key`. Each reads from `SIMPLECAL_*` env vars with
+  sensible fallbacks.
+- `pkg/web/embed.go` + `pkg/web/generate.go` (build-tag `ignore`) — mirrors
+  hair-booking's `pkg/web/public` approach. `go generate ./pkg/web`
+  copies `web/dist` → `pkg/web/public` so `//go:embed public` resolves.
+  `HasIndex()` lets the server detect whether a built SPA is present.
+- `pkg/server/http.go` — `ServerOptions`, `Run(ctx, opts)` that boots
+  `http.Server` with 10s read-header, 2m idle, and a graceful 10s
+  `Shutdown` on SIGINT/SIGTERM.
+- `pkg/server/mux.go` — `http.ServeMux` with `GET /api/health`, JSON
+  helper, zerolog access-log middleware.
+- `pkg/server/spa.go` — precedence: dev proxy > embedded SPA > 503 hint.
+  Embedded SPA serves assets directly; unknown paths fall back to
+  `index.html` for client-side routing.
+- `cmd/simplecal/cmds/serve.go` — wires the backend section and calls
+  `server.Run`. `signal.NotifyContext` for graceful shutdown.
+- `pkg/server/http_test.go` — two smoke tests (health JSON shape;
+  no-frontend 503 message).
+
+**What I noticed**
+
+- Glazed's `DecodeSectionInto` silently returns zero values for missing
+  fields; I'm now checking the fields I care about explicitly.
+- My `httputil.NewSingleHostReverseProxy` rewrites Host — matches the
+  Vite dev server's expectation. If we switch to a different frontend
+  dev server later this may need tweaking.
+- `//go:embed public` barks if `pkg/web/public` is empty. Fix:
+  `generate.go` writes a `.embed-marker` file so the directory is
+  always non-empty. Still need to `go generate ./pkg/web` before
+  building, but that's captured in the Makefile `build` target via
+  `go generate ./...` (to be added in Phase J).
+
+**Verified**
+
+- `go build ./...` clean
+- `go test ./...` → `ok pkg/server  0.004s` (2 tests)
+- Boot smoke test: `simplecal serve --listen-port 8099` →
+  `GET /api/health` returns `{"service":"simplecal","version":"dev",…}`,
+  `GET /` returns the React SPA's index.html (737 bytes),
+  `GET /some/client/route` also returns index.html (SPA fallback working),
+  Ctrl-C drains gracefully.
+
+**Next**
+
+Phase C: SQLite with embedded migrations. Open with WAL +
+`foreign_keys=ON` + `busy_timeout`, embed `.sql` files, run them on
+boot when `--auto-migrate=true`.
