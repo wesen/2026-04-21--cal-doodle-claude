@@ -21,6 +21,7 @@ func newMux(opts ServerOptions) (http.Handler, error) {
 		authSvc := registerAuthRoutes(mux, opts)
 		registerOwnerRoutes(mux, opts, authSvc)
 	}
+	registerChatRoute(mux, opts)
 
 	// SPA fallback (index.html + assets + dev proxy). Registered last so
 	// explicit /api/* above wins. Serving "/" catches everything that isn't
