@@ -17,9 +17,9 @@
 - [x] Phase C · 0003_seed_shawn.sql fixture host + event types
 - [x] Phase D · pkg/hosts models + repo + tests
 - [x] Phase D · GET /api/host/:slug + GET /api/event-types handler
-- [ ] Phase E · pkg/availability models + repo
-- [ ] Phase E · ComputeProposals service + test
-- [ ] Phase E · /api/availability and /api/availability/{hours,rules} handlers
+- [x] Phase E · pkg/availability models + repo
+- [x] Phase E · ComputeProposals service + test
+- [x] Phase E · /api/availability and /api/availability/{hours,rules} handlers
 - [ ] Phase F · pkg/bookings models + repo
 - [ ] Phase F · Hold + Confirm service with conflict detection + tests
 - [ ] Phase F · /api/bookings/{hold,confirm} handlers

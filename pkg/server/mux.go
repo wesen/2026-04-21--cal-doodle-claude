@@ -16,6 +16,7 @@ func newMux(opts ServerOptions) (http.Handler, error) {
 	mux.HandleFunc("GET /api/health", handleHealth(opts))
 	if opts.DB != nil {
 		registerPublicRoutes(mux, opts)
+		registerAvailabilityRoutes(mux, opts)
 	}
 
 	// SPA fallback (index.html + assets + dev proxy). Registered last so
