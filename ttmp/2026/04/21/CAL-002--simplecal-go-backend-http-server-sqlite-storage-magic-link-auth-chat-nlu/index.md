@@ -1,7 +1,7 @@
 ---
 Title: 'SimpleCal Go backend: HTTP server, SQLite storage, magic-link auth, chat NLU'
 Ticket: CAL-002
-Status: active
+Status: complete
 Topics:
     - cal
     - backend
@@ -15,10 +15,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-04-21T10:07:02.090548551-04:00
+LastUpdated: 2026-04-21T10:41:45.907428156-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # SimpleCal Go backend: HTTP server, SQLite storage, magic-link auth, chat NLU
 
