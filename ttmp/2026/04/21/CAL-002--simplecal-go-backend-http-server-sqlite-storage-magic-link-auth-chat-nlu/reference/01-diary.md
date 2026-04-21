@@ -165,3 +165,43 @@ boot when `--auto-migrate=true`.
 Phase D: `pkg/hosts` with models + repo, `GET /api/host/:slug` and
 `GET /api/event-types?host=slug` handlers returning JSON shaped for
 the frontend's RTK Query expectations.
+
+## Phase D · Hosts + event types
+
+**What shipped**
+
+- `pkg/hosts/models.go` — `Host` and `EventType` structs with JSON tags
+  shaped for the frontend's `HostProfile` / event-type list.
+- `pkg/hosts/repo.go` — `Repo` with `GetBySlug` and `ListEventTypes`.
+  `ErrNotFound` sentinel for callers.
+- `pkg/hosts/repo_test.go` — three tests: seed Shawn visible, missing
+  slug returns ErrNotFound, ListEventTypes returns 4 rows, default-first.
+- `pkg/server/handlers_public.go` — `registerPublicRoutes` registering
+  `GET /api/host/{slug}` and `GET /api/event-types?host=slug`, returning
+  404 JSON on missing slug, 400 JSON on missing query param.
+- `pkg/server/mux.go` — mounts `registerPublicRoutes` when `opts.DB != nil`
+  so HTTP smoke tests (that don't need DB) keep working.
+
+**What I noticed**
+
+- Go 1.22+ `ServeMux` supports `GET /api/host/{slug}` path patterns and
+  `r.PathValue("slug")` — no chi router needed for v1.
+- I use `opts.DB.DB` (the embedded `*sql.DB`) to hand to `NewRepo`, keeping
+  `simpledb.DB` the wrapper type but not leaking it into domain packages.
+- Event types return `IsDefault` so the frontend can mark the "Default"
+  pill without a separate call.
+
+**Verified**
+
+- `go test ./pkg/hosts/...` → 3/3 pass
+- Boot + curl:
+  - `/api/host/shawn` → `{"slug":"shawn","name":"Shawn Chen",…}`
+  - `/api/host/nope` → `404 {"error":"host not found"}`
+  - `/api/event-types?host=shawn` → JSON array of 4 types, default-first
+
+**Next**
+
+Phase E: availability. Store weekly hours + NL rules, write a
+`ComputeProposals(host, week, constraints)` that turns the schedule
+into `[]Slot` matching the frontend's `ProposalSlot` shape. This is
+the trickiest bit — slot math plus rule evaluation.

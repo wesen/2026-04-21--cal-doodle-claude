@@ -15,8 +15,8 @@
 - [x] Phase C · 0001_init.sql hosts, event_types, weekly_hours, rules, magic_tokens, sessions
 - [x] Phase C · 0002_bookings.sql holds + bookings
 - [x] Phase C · 0003_seed_shawn.sql fixture host + event types
-- [ ] Phase D · pkg/hosts models + repo + tests
-- [ ] Phase D · GET /api/host/:slug + GET /api/event-types handler
+- [x] Phase D · pkg/hosts models + repo + tests
+- [x] Phase D · GET /api/host/:slug + GET /api/event-types handler
 - [ ] Phase E · pkg/availability models + repo
 - [ ] Phase E · ComputeProposals service + test
 - [ ] Phase E · /api/availability and /api/availability/{hours,rules} handlers

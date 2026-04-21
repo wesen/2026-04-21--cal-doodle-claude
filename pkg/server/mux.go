@@ -14,6 +14,9 @@ func newMux(opts ServerOptions) (http.Handler, error) {
 
 	// API — versioned implicitly under /api; no prefix stripping.
 	mux.HandleFunc("GET /api/health", handleHealth(opts))
+	if opts.DB != nil {
+		registerPublicRoutes(mux, opts)
+	}
 
 	// SPA fallback (index.html + assets + dev proxy). Registered last so
 	// explicit /api/* above wins. Serving "/" catches everything that isn't
