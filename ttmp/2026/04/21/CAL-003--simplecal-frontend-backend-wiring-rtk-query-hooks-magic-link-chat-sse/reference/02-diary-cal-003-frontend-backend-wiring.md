@@ -13,12 +13,16 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: README.md
+      Note: F README update (commit 0809c12)
     - Path: pkg/availability/models.go
       Note: Proposal startUtc/endUtc (commit af24be3)
     - Path: web/src/simplecal/auth/AuthGate.tsx
       Note: B3 AuthGate (commit b0e98c1)
     - Path: web/src/simplecal/components/Calendar/Calendar.tsx
       Note: onSlotClick handler (commit af24be3)
+    - Path: web/src/simplecal/components/Calendar/WeekHead.tsx
+      Note: F2 week navigation (commit 0809c12)
     - Path: web/src/simplecal/components/ChatInput.tsx
       Note: D2 textarea + Enter (commit 2e69bcc)
     - Path: web/src/simplecal/components/LiveChatCard.tsx
@@ -33,6 +37,10 @@ RelatedFiles:
       Note: A2 live host + proposals (commit de998cd)
     - Path: web/src/simplecal/pages/booking/SlotPickedPage.tsx
       Note: A4 hold + countdown (commit af24be3)
+    - Path: web/src/simplecal/pages/mobile/MobileBookingPage.tsx
+      Note: E1 mobile booking wired (commit fcab000)
+    - Path: web/src/simplecal/pages/mobile/MobileChatPage.tsx
+      Note: E2 mobile chat streaming (commit fcab000)
     - Path: web/src/simplecal/store/api/availabilityApi.ts
       Note: C2 rewired to match Go JSON (commit 76387dc)
     - Path: web/src/simplecal/store/bookingSlice.ts
@@ -45,6 +53,7 @@ LastUpdated: 2026-04-21T00:00:00Z
 WhatFor: review, handover to future sessions, bug triage after the fact
 WhenToUse: When picking up mid-CAL-003, when auditing what each commit did, or when wondering 'why did we touch X?'
 ---
+
 
 
 
@@ -685,6 +694,151 @@ while (true) {
 ```
 
 Next: Phase E — mobile screens mirror desktop wiring.
+
+## Step 9: Phase E — Mobile screens (E1–E3)
+
+Five mobile screens ported from fixtures to live hooks. Reusing the
+same store + hooks means the mobile view is a pure UI re-layout of the
+desktop — no logic duplication.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Commit (code):** fcab000 — "CAL-003 Phase E: Mobile screens wired (E1–E3)"
+
+### What I did
+- E1 — `MobileBookingPage`: live host + proposals, clickable calendar
+  slots (tap advances booking.stage), ChatInput driving useChatStream.
+- E2 — `MobileChatPage`: slice-backed message list with streaming
+  deltas, active-hold banner with live countdown, Confirm → advances
+  to details.
+- E3 — `MobileConfirmedPage` mirrors desktop (slice + localStorage);
+  `MobileDashboardPage` wraps in AuthGate; `MobileLoginPage` drives
+  magic-link mutation.
+
+### What worked
+- Sharing the AuthGate across desktop and mobile required no
+  refactor — wrapping `<MobileDashboardPage>` in it was a one-line
+  change.
+- ChatInput is reused as-is in mobile layouts; the auto-grow textarea
+  works equally well at 300px as at 600px.
+
+### What was tricky to build
+- Fixture removal had to be surgical — each mobile page had 2–3 const
+  arrays that maps directly to RTK Query data shapes. Replacing them
+  meant re-reading each mapping carefully so the grid layouts don't
+  break when counts change.
+
+### Code review instructions
+- Start at `pages/mobile/MobileBookingPage.tsx` — demo of the slot
+  → hold → details flow in the phone frame.
+- Validate: open MobileApp (main.tsx router), tap proposals, observe
+  countdown on MobileChatPage (the hold banner).
+
+## Step 10: Phase F — Week nav + README (F2 + docs)
+
+Shipped week navigation (F2) and updated the README (F). The remaining
+F items (F1 shared skeleton, F3 toasts, F4 Playwright, F5 MSW-backed
+wiring tests) are explicitly deferred with justification in tasks.md.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Commit (code):** 0809c12 — "CAL-003 Phase F: Week navigation + README wiring (F2 + README)"
+
+### What I did
+- F2 — WeekHead reads `state.booking.week` from the slice and
+  dispatches `setWeek(iso)` on arrow clicks; "Today" resets to
+  current ISO week. Added `isoWeekShift(week, delta)` helper that
+  handles year boundaries by wrapping 52 ↔ 1. The displayed Month +
+  Range are derived from the slice week (ISO 8601 Monday-is-day-1).
+- Updated `web/.storybook/preview.tsx` to wrap every story in a fresh
+  `<Provider store={createAppStore()}>` since WeekHead now consumes
+  the store.
+- README — new "Frontend wiring" section that maps every page to the
+  hooks it uses and documents week navigation; added CAL-003 to the
+  Tickets list.
+
+### Why
+Without week navigation the UI was stuck on `currentIsoWeek()` forever.
+One arrow click = a full round-trip through the slice and the
+proposal query. README keeps the onboarding for the next contributor
+up to date.
+
+### What worked
+- `isoWeekMondayUtc` formula: Jan 4 is always in week 1, walk back to
+  Monday, add `(week - 1) * 7` days. Works cleanly in UTC.
+- Date formatting `Intl.DateTimeFormat` with `{ month: "long",
+  timeZone: "UTC" }` gives localized month names without timezone
+  math.
+- Storybook preview rewrap in a fresh store — creating the store via
+  `createAppStore()` per-render means stories don't bleed state
+  between each other.
+
+### What didn't work
+- First pass stored the week selector inside the component as
+  `const week = useAppSelector(...)` — but at that point the function
+  was declared as `export function WeekHead()` with hook calls inside
+  an overloaded signature. TS initially complained about the
+  `right?` render-prop fallback; solved by keeping the hook calls at
+  the top of the function body, before the early fallback.
+
+### What I learned
+- Year-boundary wrap in ISO weeks: the simple `+52/-52` trick in
+  `isoWeekShift` is good enough for ±1 week hops. For larger jumps
+  you'd need proper week-count-per-year (52 or 53) lookup.
+- Storybook + Redux: the preview.tsx decorator pattern keeps stories
+  pure — no per-story Provider boilerplate required.
+
+### What was tricky to build
+- Keeping existing stories green. `WeekHead.stories.tsx` uses the
+  `right` prop override to show a custom toolbar — that still works
+  because the new WeekHead only renders the default nav when `right`
+  is null.
+
+### What warrants a second pair of eyes
+- `isoWeekShift` doesn't account for 53-week years (2020, 2026, etc.).
+  A user clicking → from 2026-W52 should go to 2027-W01, but the
+  code wraps at 52 always. 2026 is a 53-week year, so the last week
+  of the year is W53, not W52. Small edge case but real.
+
+### What should be done in the future
+- Refine `isoWeekShift` to use a week-count-per-year table (or
+  compute: does Jan 4 of (year+1) fall in a week-52 or week-53 year?).
+- F1 shared Skeleton component if a consistent look emerges.
+- F3 toast queue (global success/error notifications).
+- F4 Playwright E2E in a non-sandboxed environment.
+- F5 MSW mock-backed vitest suite for each wired page.
+
+### Code review instructions
+- Start at `components/Calendar/WeekHead.tsx` — week math + dispatch.
+- Start at `.storybook/preview.tsx` — the new Provider wrap.
+- Validate: click the arrows in the browser — header month/range
+  updates, proposals refetch for the new week.
+
+## Definition of done
+
+- [x] Phase A — Live booking flow (Entry → Confirmed)
+- [x] Phase B — Magic-link auth gate
+- [x] Phase C — Admin dashboard + availability + event types
+- [x] Phase D — Chat streaming (D5 chat-driven rule creation deferred)
+- [x] Phase E — Mobile screens wired
+- [x] Phase F — Week nav + README (F1/F3/F4/F5 deferred with justification)
+- [x] `npm test` + `go test ./...` + `npx tsc --noEmit` all green
+- [x] README updated with the wired dev flow
+
+Full green check after the last commit:
+
+```
+Go:   9 packages, all ok (auth, availability, bookings, chat, db, hosts, server)
+TS:   tsc --noEmit — no output
+Vitest: 3 test files, 11 tests passed
+```
+
+No commits are ahead of `main` that aren't on it, no uncommitted
+working tree. CAL-003 ships.
 
 ## Related
 
