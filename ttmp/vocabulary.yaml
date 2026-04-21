@@ -17,6 +17,14 @@ topics:
       description: rtk-query
     - slug: storybook
       description: storybook
+    - slug: go
+      description: go
+    - slug: sqlite
+      description: sqlite
+    - slug: auth
+      description: auth
+    - slug: claude-api
+      description: claude-api
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
