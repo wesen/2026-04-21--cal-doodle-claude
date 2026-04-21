@@ -25,7 +25,7 @@
 - [x] Phase F · /api/bookings/{hold,confirm} handlers
 - [x] Phase G · pkg/auth magic-link mint+verify + session cookie
 - [x] Phase G · /api/auth/{magic-link,verify,me,logout} handlers + RequireOwner middleware
-- [ ] Phase H · /api/dashboard handler behind RequireOwner
+- [x] Phase H · /api/dashboard handler behind RequireOwner
 - [ ] Phase I · pkg/chat Anthropic client + parse_availability tool
 - [ ] Phase I · POST /api/chat SSE streaming handler
 - [ ] Phase J · Remove frontend transformErrorResponse fixtures; real end-to-end smoke
