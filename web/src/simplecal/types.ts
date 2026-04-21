@@ -23,3 +23,23 @@ export interface ChatMessage {
   body: React.ReactNode;
   last?: boolean;
 }
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  text: string;
+  time: string;
+  streaming?: boolean;
+}
+
+export interface ParseWindow {
+  days: number[];
+  startMin: number;
+  endMin: number;
+}
+
+export interface ParsedAvailability {
+  windows: ParseWindow[];
+  durationMins?: number;
+  tone?: Tone;
+  note?: string;
+}
