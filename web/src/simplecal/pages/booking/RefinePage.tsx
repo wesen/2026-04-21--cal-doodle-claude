@@ -1,18 +1,15 @@
 import {
   Page,
   BookingBody,
-  ChatCard,
-  Host,
-  Message,
+  LiveChatCard,
   Token,
-  Input,
   WeekHead,
   Summary,
   Calendar,
 } from "../../components";
 import type { ProposalSlot } from "../../types";
 import { useAppSelector } from "../../store";
-import { useGetProposalsQuery, useGetHostQuery } from "../../store/api";
+import { useGetProposalsQuery } from "../../store/api";
 
 function inAnyWindow(slot: ProposalSlot, windows: Array<{ days: number[]; startMin: number; endMin: number }>): boolean {
   if (!windows.length) return true;
@@ -28,7 +25,6 @@ export function RefinePage() {
   const durationMins = useAppSelector((s) => s.booking.durationMins);
   const parsed = useAppSelector((s) => s.booking.chatParsed);
 
-  const hostQ = useGetHostQuery(hostSlug);
   const propQ = useGetProposalsQuery({ hostSlug, week, dur: durationMins });
 
   const all = propQ.data ?? [];
@@ -44,29 +40,13 @@ export function RefinePage() {
     <Page>
       <BookingBody
         chat={
-          <ChatCard
-            host={
-              <Host
-                name={hostQ.data?.name}
-                initial={hostQ.data?.initial}
-                blurb="Narrowing — dropped slots stay as ghosts."
-              />
+          <LiveChatCard
+            emptyHint={
+              windows.length === 0
+                ? `Found ${all.length} openings. Narrow with a constraint in plain English.`
+                : `Keeping ${kept.length} matching your filter. Adjust or ask for alternatives.`
             }
-            messages={
-              <>
-                <Message from="bot" time="now">
-                  Found <b>{all.length} openings</b>.
-                </Message>
-                <Message from="bot" time="now" last>
-                  {windows.length === 0 ? (
-                    <>Describe a window in the chat to narrow further.</>
-                  ) : (
-                    <>Keeping <b>{kept.length}</b> that match your filter.</>
-                  )}
-                </Message>
-              </>
-            }
-            input={<Input placeholder='"make it 15 min instead"' caret />}
+            placeholder='"make it 15 min instead"'
             footer="Follow-ups keep context — never restart"
           />
         }

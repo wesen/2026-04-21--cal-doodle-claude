@@ -1,18 +1,14 @@
 import {
   Page,
   BookingBody,
-  ChatCard,
-  Host,
-  Message,
-  Token,
-  Input,
+  LiveChatCard,
   WeekHead,
   Summary,
   Calendar,
   Button,
 } from "../../components";
 import { useAppDispatch, useAppSelector, setStage, setWeek } from "../../store";
-import { useGetProposalsQuery, useGetHostQuery } from "../../store/api";
+import { useGetProposalsQuery } from "../../store/api";
 
 function nextIsoWeek(week: string): string {
   const m = /^(\d{4})-W(\d{2})$/.exec(week);
@@ -29,7 +25,6 @@ export function EmptyPage() {
   const week = useAppSelector((s) => s.booking.week);
   const durationMins = useAppSelector((s) => s.booking.durationMins);
 
-  const hostQ = useGetHostQuery(hostSlug);
   const propQ = useGetProposalsQuery({ hostSlug, week, dur: durationMins });
 
   const count = propQ.data?.length ?? 0;
@@ -37,74 +32,61 @@ export function EmptyPage() {
     <Page>
       <BookingBody
         chat={
-          <ChatCard
-            host={
-              <Host
-                name={hostQ.data?.name}
-                initial={hostQ.data?.initial}
-                blurb="Busy week — try a different week or widen the filter."
-              />
-            }
-            messages={
+          <LiveChatCard
+            emptyHint={
               <>
-                <Message from="user" time="now">
-                  What's open?
-                </Message>
-                <Message from="bot" time="now" last>
-                  <Token tone="ochre">Nothing open</Token> for <b>{week}</b> with a{" "}
-                  {durationMins}-min slot. Try:
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
-                    <div
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: 6,
-                        border: "1px solid var(--color-line)",
-                        background: "var(--color-paper)",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
-                    >
-                      <div style={{ fontWeight: 500, fontSize: 13 }}>Next week</div>
-                      <div style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
-                        {nextIsoWeek(week)}
-                      </div>
-                      <Button
-                        size="sm"
-                        style={{ marginLeft: "auto" }}
-                        onClick={() => dispatch(setWeek(nextIsoWeek(week)))}
-                      >
-                        Jump
-                      </Button>
+                Nothing open for <b>{week}</b> with a {durationMins}-min slot.
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
+                  <div
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 6,
+                      border: "1px solid var(--color-line)",
+                      background: "var(--color-paper)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ fontWeight: 500, fontSize: 13 }}>Next week</div>
+                    <div style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                      {nextIsoWeek(week)}
                     </div>
-                    <div
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: 6,
-                        border: "1px solid var(--color-line)",
-                        background: "var(--color-paper)",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
+                    <Button
+                      size="sm"
+                      style={{ marginLeft: "auto" }}
+                      onClick={() => dispatch(setWeek(nextIsoWeek(week)))}
                     >
-                      <div style={{ fontWeight: 500, fontSize: 13 }}>Describe availability</div>
-                      <div style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
-                        use chat to broaden the window
-                      </div>
-                      <Button
-                        size="sm"
-                        style={{ marginLeft: "auto" }}
-                        onClick={() => dispatch(setStage("entry"))}
-                      >
-                        Entry
-                      </Button>
-                    </div>
+                      Jump
+                    </Button>
                   </div>
-                </Message>
+                  <div
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 6,
+                      border: "1px solid var(--color-line)",
+                      background: "var(--color-paper)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ fontWeight: 500, fontSize: 13 }}>Describe availability</div>
+                    <div style={{ fontSize: 12, color: "var(--color-ink-3)" }}>
+                      or use chat below to broaden the window
+                    </div>
+                    <Button
+                      size="sm"
+                      style={{ marginLeft: "auto" }}
+                      onClick={() => dispatch(setStage("entry"))}
+                    >
+                      Entry
+                    </Button>
+                  </div>
+                </div>
               </>
             }
-            input={<Input placeholder='"anything next week?"' caret />}
+            placeholder='"anything next week?"'
             footer="Empty ≠ dead-end"
           />
         }

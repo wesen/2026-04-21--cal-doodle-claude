@@ -2,11 +2,8 @@ import { useEffect, useState } from "react";
 import {
   Page,
   BookingBody,
-  ChatCard,
-  Host,
-  Message,
+  LiveChatCard,
   Token,
-  Input,
   WeekHead,
   Summary,
   Calendar,
@@ -108,14 +105,10 @@ export function SlotPickedPage() {
       <Page>
         <BookingBody
           chat={
-            <ChatCard
-              host={<Host name={hostQ.data?.name} initial={hostQ.data?.initial} blurb="Pick a slot first — head back to proposals." />}
-              messages={
-                <Message from="bot" time="now" last>
-                  Nothing selected. Tap a proposal on the calendar.
-                </Message>
-              }
-              input={null}
+            <LiveChatCard
+              emptyHint="Nothing selected. Tap a proposal on the calendar, or narrow with chat."
+              placeholder='"actually let me think"'
+              footer="⏎ send · click a slot to hold"
             />
           }
           right={
@@ -144,43 +137,22 @@ export function SlotPickedPage() {
     <Page>
       <BookingBody
         chat={
-          <ChatCard
-            host={
-              <Host
-                name={hostQ.data?.name}
-                initial={hostQ.data?.initial}
-                duration={`${durationMins}m`}
-                blurb={
-                  activeHold
-                    ? `${formatTimeRange(activeHold.startUtc, activeHold.endUtc)} is yours for the next ${countdown}.`
-                    : "Holding your slot…"
-                }
-              />
+          <LiveChatCard
+            emptyHint={
+              activeHold ? (
+                <>
+                  <Token tone="moss">{formatTimeRange(activeHold.startUtc, activeHold.endUtc)}</Token>{" "}
+                  is held for you for <Token tone="ochre" plain>{countdown}</Token>. Click Continue when ready.
+                </>
+              ) : holdState.isLoading ? (
+                <>Holding <Token tone="slate">{selectedSlot.label}</Token>…</>
+              ) : hold409 ? (
+                <><Token tone="ochre">That slot just got taken.</Token> Try another.</>
+              ) : (
+                <>Preparing hold…</>
+              )
             }
-            messages={
-              <>
-                <Message from="user" time="now">
-                  Selected <Token tone="coral">{selectedSlot.label}</Token>.
-                </Message>
-                <Message from="bot" time="now" last>
-                  {holdState.isLoading ? (
-                    <>Holding <Token tone="slate">{selectedSlot.label}</Token>…</>
-                  ) : hold409 ? (
-                    <><Token tone="ochre">That slot just got taken.</Token> Try another.</>
-                  ) : activeHold ? (
-                    <>Got it — <Token tone="moss">{formatTimeRange(activeHold.startUtc, activeHold.endUtc)}</Token> is held. Confirm below?</>
-                  ) : (
-                    <>Preparing hold…</>
-                  )}
-                </Message>
-                {hold409 && (
-                  <div style={{ marginTop: 10 }}>
-                    <Eyebrow tone="ochre">409 conflict — slot already booked</Eyebrow>
-                  </div>
-                )}
-              </>
-            }
-            input={<Input placeholder='"actually let me think"' />}
+            placeholder='"actually let me think"'
             footer="⏎ send · ⌘⏎ confirm"
           />
         }
